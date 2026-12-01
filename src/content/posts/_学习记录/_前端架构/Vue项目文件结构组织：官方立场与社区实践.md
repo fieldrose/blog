@@ -1,7 +1,7 @@
 ---
 author: Mimas
-pubDatetime: 2026-10-29T03:00:00Z
-modDatetime: 2026-10-29T03:00:00Z
+pubDatetime: 2026-06-06T03:00:00Z
+modDatetime: 2026-06-10T03:00:00Z
 title: "Vue 项目的文件结构：官方立场、脚手架默认与社区实践"
 slug: Vue项目文件结构组织：官方立场与社区实践
 featured: false

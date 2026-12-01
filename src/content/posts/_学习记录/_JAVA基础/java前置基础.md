@@ -1,7 +1,7 @@
 ---
 author: Mimas
-pubDatetime: 2026-11-09T00:00:00Z
-modDatetime: 2026-11-18T00:00:00Z
+pubDatetime: 2026-11-02T08:00:00Z
+modDatetime: 2026-11-06T10:00:00Z
 title: "java前置基础"
 slug: java前置基础
 featured: false

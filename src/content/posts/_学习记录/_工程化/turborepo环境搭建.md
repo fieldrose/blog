@@ -1,7 +1,7 @@
 ---
 author: Mimas
-pubDatetime: 2025-03-12T11:00:00Z
-modDatetime: 2025-05-08T03:30:00Z
+pubDatetime: 2026-05-09T11:00:00Z
+modDatetime: 2026-05-14T03:30:00Z
 title: "pnpm + Turborepo：一个能打的 Monorepo 是怎么搭起来的"
 slug: turborepo环境搭建
 featured: false

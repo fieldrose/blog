@@ -1,7 +1,7 @@
 ---
 author: Mimas
-pubDatetime: 2026-10-29T02:00:00Z
-modDatetime: 2026-10-29T02:00:00Z
+pubDatetime: 2026-10-17T02:00:00Z
+modDatetime: 2026-10-21T02:00:00Z
 title: "SPA 架构重建：路由、状态与卡片化首页"
 slug: SPA架构重建：路由、状态与卡片化首页
 featured: false

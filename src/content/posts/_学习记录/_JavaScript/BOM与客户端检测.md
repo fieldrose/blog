@@ -1,7 +1,7 @@
 ---
 author: Mimas
-pubDatetime: 2026-11-18T00:00:00Z
-modDatetime: 2026-11-18T00:00:00Z
+pubDatetime: 2025-01-25T09:00:00Z
+modDatetime: 2025-02-01T10:00:00Z
 title: "BOM与客户端检测"
 slug: bom与客户端检测
 featured: false

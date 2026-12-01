@@ -1,7 +1,7 @@
 ---
 author: Mimas
-pubDatetime: 2026-10-29T02:00:00Z
-modDatetime: 2026-10-29T02:00:00Z
+pubDatetime: 2026-10-31T02:00:00Z
+modDatetime: 2026-11-04T02:00:00Z
 title: "存量集成与灰度发布：iframe、多入口与回滚"
 slug: 存量集成与灰度发布：iframe、多入口与回滚
 featured: false

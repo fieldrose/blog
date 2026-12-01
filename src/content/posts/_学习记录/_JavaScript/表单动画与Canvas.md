@@ -1,7 +1,7 @@
 ---
 author: Mimas
-pubDatetime: 2026-11-18T00:00:00Z
-modDatetime: 2026-11-18T00:00:00Z
+pubDatetime: 2025-03-08T08:00:00Z
+modDatetime: 2025-03-15T09:00:00Z
 title: "表单动画与Canvas"
 slug: 表单动画与canvas
 featured: false

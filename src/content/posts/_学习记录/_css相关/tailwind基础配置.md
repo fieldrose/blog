@@ -1,7 +1,7 @@
 ---
 author: Mimas
-pubDatetime: 2026-11-09T00:00:00Z
-modDatetime: 2026-11-18T00:00:00Z
+pubDatetime: 2025-02-15T08:00:00Z
+modDatetime: 2025-02-22T09:00:00Z
 title: "tailwind基础配置"
 slug: tailwind基础配置
 featured: false

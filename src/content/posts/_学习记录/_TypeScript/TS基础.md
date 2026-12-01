@@ -1,7 +1,7 @@
 ---
 author: Mimas
-pubDatetime: 2026-11-09T00:00:00Z
-modDatetime: 2026-11-09T00:00:00Z
+pubDatetime: 2025-11-08T08:00:00Z
+modDatetime: 2025-11-12T10:00:00Z
 title: "TS基础"
 slug: ts基础
 featured: false

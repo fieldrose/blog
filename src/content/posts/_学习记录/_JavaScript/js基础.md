@@ -1,7 +1,7 @@
 ---
 author: Mimas
-pubDatetime: 2026-11-18T00:00:00Z
-modDatetime: 2026-11-18T00:00:00Z
+pubDatetime: 2024-10-06T09:00:00Z
+modDatetime: 2024-10-13T10:00:00Z
 title: "JS基础"
 slug: js基础
 featured: false

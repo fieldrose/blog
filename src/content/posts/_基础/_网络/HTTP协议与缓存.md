@@ -1,7 +1,7 @@
 ---
 author: Mimas
-pubDatetime: 2026-11-19T00:00:00Z
-modDatetime: 2026-11-19T00:00:00Z
+pubDatetime: 2026-02-28T08:00:00Z
+modDatetime: 2026-03-04T10:00:00Z
 title: "HTTP 协议与缓存"
 slug: HTTP协议与缓存
 featured: false

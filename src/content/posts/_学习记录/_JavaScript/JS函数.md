@@ -1,7 +1,7 @@
 ---
 author: Mimas
-pubDatetime: 2026-11-18T00:00:00Z
-modDatetime: 2026-11-18T00:00:00Z
+pubDatetime: 2024-11-17T08:00:00Z
+modDatetime: 2024-11-24T11:00:00Z
 title: "函数"
 slug: js函数
 featured: false

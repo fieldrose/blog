@@ -1,7 +1,7 @@
 ---
 author: Mimas
-pubDatetime: 2026-03-12T11:00:00Z
-modDatetime: 2026-04-08T03:30:00Z
+pubDatetime: 2026-04-11T11:00:00Z
+modDatetime: 2026-04-16T03:30:00Z
 title: "pnpm/npm对比"
 slug: pnpm对比npm
 featured: false

@@ -1,6 +1,6 @@
 ---
 author: Mimas
-pubDatetime: 2024-07-20T14:05:00Z
+pubDatetime: 2025-01-04T14:05:00Z
 title: "手写new：一个操作符背后的原型链四步曲"
 slug: 手写new
 featured: false

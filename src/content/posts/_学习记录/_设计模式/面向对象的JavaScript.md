@@ -1,7 +1,7 @@
 ---
 author: Mimas
-pubDatetime: 2026-11-18T00:00:00Z
-modDatetime: 2026-11-18T00:00:00Z
+pubDatetime: 2025-05-31T08:00:00Z
+modDatetime: 2025-06-04T10:00:00Z
 title: "面向对象的JavaScript"
 slug: 面向对象的javascript
 featured: false

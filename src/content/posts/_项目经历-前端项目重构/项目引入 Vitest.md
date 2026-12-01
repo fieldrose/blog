@@ -1,7 +1,7 @@
 ---
 author: Mimas
-pubDatetime: 2026-11-03T12:00:00Z
-modDatetime: 2026-11-03T12:00:00Z
+pubDatetime: 2026-11-21T12:00:00Z
+modDatetime: 2026-11-28T12:00:00Z
 title: "项目引入 Vitest 与 Hooks 测试演进"
 slug: 项目引入 Vitest
 featured: false

@@ -1,7 +1,7 @@
 ---
 author: Mimas
-pubDatetime: 2026-11-18T00:00:00Z
-modDatetime: 2026-11-18T00:00:00Z
+pubDatetime: 2025-06-07T08:00:00Z
+modDatetime: 2025-06-11T10:00:00Z
 title: "this、call 和 apply"
 slug: this、call和apply
 featured: false
