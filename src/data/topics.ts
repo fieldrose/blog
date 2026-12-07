@@ -43,19 +43,4 @@ export const topics: Topic[] = [
       { id: "TCP、TLS与网络链路", note: "握手次数与 TLS 版本差异" },
     ],
   },
-  {
-    slug: "performance",
-    title: "性能优化全景",
-    description:
-      "按「先测准、再优化」的顺序串起指标体系、测量方法、各个渲染阶段与一次完整实战。",
-    items: [
-      { id: "前端性能指标体系", note: "先明确度量线，再谈优化手段" },
-      { id: "浏览器环境下的性能测量", note: "PerformanceObserver 的采集口径" },
-      { id: "WebView与Hybrid环境下的性能指标", note: "容器与页面是两套时钟" },
-      { id: "加载阶段优化", note: "下载多少、何时下载、能否不下载" },
-      { id: "渲染与首屏优化", note: "关键渲染路径与流式渲染" },
-      { id: "运行时与交互优化", note: "长任务拆分与 INP" },
-      { id: "面向用户体验的性能优化", note: "把指标换算成用户感知" },
-    ],
-  },
 ];
