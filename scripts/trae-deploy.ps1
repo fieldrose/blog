@@ -1,4 +1,4 @@
-﻿#requires -Version 5.1
+﻿﻿#requires -Version 5.1
 <#
 重新构建静态站点并发布到 Trae 托管站点。
 
