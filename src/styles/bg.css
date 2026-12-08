@@ -1,0 +1,92 @@
+/* 动态背景舞台：固定定位、最底层、跨 View Transitions 持久化。
+   初始透明度 0（由 Layout 的 opacity-0 类控制），首帧后由 engine 移除该类淡入。 */
+#bg-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  transition: opacity 800ms ease;
+  /* L4 兜底渐变：canvas/img 不透明时被覆盖，仅在 gradient 层可见 */
+  background: linear-gradient(
+    160deg,
+    var(--background),
+    color-mix(in srgb, var(--background) 72%, var(--muted))
+  );
+}
+
+#bg-stage canvas,
+#bg-stage img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+#bg-stage img {
+  object-fit: cover;
+}
+
+/* 主题交叉淡化用的 2D 快照层：默认隐藏，切换时短暂叠在 canvas 上淡出 */
+#bg-snapshot {
+  opacity: 0;
+  transition: opacity 600ms ease;
+}
+
+/* 降级静态图默认隐藏，进入 static 层级时由 engine 显示 */
+#bg-fallback {
+  display: none;
+}
+
+/* 玻璃面板：半透明实底 + 背景模糊，保文字可读的同时透出 shader 色调。
+   用于内容区（Main）、首页、页首与页脚；文章正文用 .bg-glass-strong（更实）。
+   背景 / 边框 / 模糊放在 ::before 上，元素本身不持 backdrop-filter：
+   否则 backdrop-filter 会为 position:fixed 后代建立包含块，把移动端返回顶部等
+   固定元素 trap 在面板内而非相对视口定位。isolation:isolate 把负 z-index 的
+   ::before 限制在当前层叠上下文内，始终位于内容之下。 */
+.bg-glass,
+.bg-glass-strong {
+  position: relative;
+  isolation: isolate;
+}
+
+.bg-glass::before,
+.bg-glass-strong::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  border: 1px solid var(--glass-border);
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  backdrop-filter: blur(var(--glass-blur));
+  pointer-events: none;
+}
+
+.bg-glass::before {
+  background-color: var(--glass-bg);
+}
+
+.bg-glass-strong::before {
+  background-color: var(--glass-strong-bg);
+}
+
+/* hero 区最透：不盖面板，文字靠背景色光晕提升与 shader 的对比度 */
+.hero-readable {
+  text-shadow: var(--scrim-hero-text);
+}
+
+/* 打印时隐藏动态背景，保证纸面可读与省墨 */
+@media print {
+  #bg-stage {
+    display: none !important;
+  }
+  /* 纸面不做毛玻璃，::before 回落实色背景 */
+  .bg-glass::before,
+  .bg-glass-strong::before {
+    background-color: var(--background) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}

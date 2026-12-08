@@ -31,9 +31,15 @@ function reflect(): void {
     document.querySelector(selector)?.setAttribute("aria-label", themeValue);
   }
 
-  // 用计算后的背景色填充 <meta name="theme-color">，
+  // 按当前主题取代表色填充 <meta name="theme-color">，
   // 让 Android 浏览器地址栏与页面背景保持一致。
-  const bg = window.getComputedStyle(document.body).backgroundColor;
+  // 背景层透明化后不得依赖 getComputedStyle(body).backgroundColor，
+  // 改为从根元素读取 --background token，并按主题兜底。
+  const tokenBg = window
+    .getComputedStyle(document.documentElement)
+    .getPropertyValue("--background")
+    .trim();
+  const bg = tokenBg || (themeValue === DARK ? "#14110c" : "#f7f4ec");
   document
     .querySelector("meta[name='theme-color']")
     ?.setAttribute("content", bg);

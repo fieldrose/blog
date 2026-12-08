@@ -61,11 +61,9 @@ const isActive = (path: string) => {
 </a>
 
 <header
-  class="app-layout flex flex-col items-center justify-between sm:flex-row"
+  class="app-layout bg-glass rounded-2xl z-30 mt-3 flex flex-col items-center justify-between py-4 sm:flex-row sm:py-5"
 >
-  <div
-    class="border-border bg-background flex w-full items-center justify-between border-b py-4 sm:py-6"
-  >
+  <div class="flex w-full items-center justify-between">
     <a
       href={getRelativeLocaleUrl(locale, "")}
       class="text-xl leading-8 font-semibold whitespace-nowrap sm:text-2xl sm:leading-none"

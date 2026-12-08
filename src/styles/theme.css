@@ -11,33 +11,83 @@
 }
 
 /*
- * 双色 accent（有意为之）：
- *   light → #006cac（冷蓝，对应白昼天空）
- *   dark  → #ff6b01（暖橙，对应傍晚日落）
- * accent 色相随昼夜切换是站点「日出 → 日落」的叙事设计，
- * 并非配置失误；链接、悬停态与 active-nav 因此在两套主题下
- * 颜色不同，属于预期行为。
+ * 配色与 WebGL 动态背景同源：
+ *   light → 翡翠（jade）：暖白宣纸底 + 深翡翠绿 accent，shader mode 0
+ *   dark  → 黑曜（obsidian）+ 熔金：暖近黑底 + 熔金 accent，shader mode 2
+ * accent 随主题在「翡翠绿 / 熔金」间切换，与背景的两条主色脉对齐，
+ * 是整套颜色设计语言的一部分，而非两套互不相关的品牌色。
  */
 
-/* 明色主题变量 */
+/* 明色主题变量：翡翠 / 暖白宣纸 */
 :root,
 [data-theme="light"] {
-  --background: #fdfdfd;
-  --foreground: #282728;
-  --accent: #006cac;
+  --background: #f7f4ec;
+  --foreground: #2a2620;
+  --accent: #0e7a52;
   --accent-foreground: #ffffff;
-  --muted: #e6e6e6;
-  --muted-foreground: #6b7280;
-  --border: #ece9e9;
+  --muted: #e5e7df;
+  --muted-foreground: #5d6b60;
+  --border: #d9ddd2;
+
+  /* 动态背景叠层参数（spec 命名）：由背景/边框 token 派生，随主题自动适配 */
+  --glass-opacity: 0.5;
+  --glass-opacity-article: 0.5;
+  --glass-blur: 14px;
+  --glass-bg: color-mix(
+    in srgb,
+    var(--background) calc(var(--glass-opacity) * 100%),
+    transparent
+  );
+  --glass-strong-bg: color-mix(
+    in srgb,
+    var(--background) calc(var(--glass-opacity-article) * 100%),
+    transparent
+  );
+  --glass-border: color-mix(in srgb, var(--border) 70%, transparent);
+  /* hero 区无全宽面板（scrim 为 0），文字靠背景色光晕兜底对比度 */
+  --scrim-hero: 0;
+  --scrim-hero-text:
+    0 1px 3px color-mix(in srgb, var(--background) 92%, transparent),
+    0 0 1px color-mix(in srgb, var(--background) 92%, transparent);
 }
 
-/* 暗色主题变量 */
+/* 暗色主题变量：黑曜 / 熔金 */
 [data-theme="dark"] {
-  --background: #212737;
-  --foreground: #eaedf3;
-  --accent: #ff6b01;
-  --accent-foreground: #ffffff;
-  --muted: #343f60;
-  --muted-foreground: #afb9ca;
-  --border: #3a4359;
+  --background: #14110c;
+  --foreground: #ece3d2;
+  --accent: #d4942a;
+  --accent-foreground: #1a1206;
+  --muted: #28231a;
+  --muted-foreground: #a3967f;
+  --border: #332c20;
+
+  /* 动态背景叠层参数（spec 命名）：由背景/边框 token 派生，随主题自动适配 */
+  --glass-opacity: 0.5;
+  --glass-opacity-article: 0.5;
+  --glass-blur: 14px;
+  --glass-bg: color-mix(
+    in srgb,
+    var(--background) calc(var(--glass-opacity) * 100%),
+    transparent
+  );
+  --glass-strong-bg: color-mix(
+    in srgb,
+    var(--background) calc(var(--glass-opacity-article) * 100%),
+    transparent
+  );
+  --glass-border: color-mix(in srgb, var(--border) 70%, transparent);
+  --scrim-hero: 0;
+  --scrim-hero-text:
+    0 1px 3px color-mix(in srgb, var(--background) 92%, transparent),
+    0 0 1px color-mix(in srgb, var(--background) 92%, transparent);
+}
+
+/* 移动端：透明度统一 0.5（预览阶段，明暗一致） */
+@media (max-width: 640px) {
+  :root,
+  [data-theme="light"],
+  [data-theme="dark"] {
+    --glass-opacity: 0.5;
+    --glass-opacity-article: 0.5;
+  }
 }

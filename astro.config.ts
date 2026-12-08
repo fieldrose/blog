@@ -121,7 +121,22 @@ export default defineConfig({
     // 否则 Vite 扫描器会漏掉 Astro <script> 内的动态导入，
     // 打开搜索页时开发服务器返回 504。
     optimizeDeps: {
-      include: ["@pagefind/default-ui"],
+      include: ["@pagefind/default-ui", "gsap"],
+      // The View Transitions virtual modules (astro/virtual-modules/*) contain
+      // build-time constants (e.g. __PREFETCH_PREFETCH_ALL__) that are replaced
+      // by Astro's own Vite plugin transform. Pre-bundling them with optimizeDeps
+      // bypasses that transform, so the constants stay undefined and ClientRouter
+      // crashes. Exclude them so they are served through Astro's transform at
+      // request time instead of being pre-bundled (which also avoids the runtime
+      // re-optimization that was failing with EPERM and returning 504).
+      exclude: [
+        "astro/virtual-modules/transitions-router.js",
+        "astro/virtual-modules/transitions-types.js",
+        "astro/virtual-modules/transitions-events.js",
+        "astro/virtual-modules/transitions-swap-functions.js",
+        "astro/virtual-modules/transitions.js",
+        "astro/virtual-modules/prefetch.js",
+      ],
     },
   },
   // 本地字体：JetBrains Mono 由本地 woff2/ttf 提供，避免运行时请求外部字体 CDN。

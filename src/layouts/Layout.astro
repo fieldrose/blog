@@ -6,6 +6,7 @@ import { resolveDefaultOgImagePath } from "@/utils/resolveDefaultOgImagePath";
 import { getStaticAssetPath } from "@/utils/withBase";
 import config from "@/config";
 import "@/styles/global.css";
+import "@/styles/bg.css";
 
 type Props = {
   title?: string;
@@ -147,10 +148,28 @@ const rssHref = getRelativeLocaleUrl(
   <body
     class="bg-background font-app text-foreground selection:bg-accent/75 selection:text-accent-foreground flex min-h-svh flex-col"
   >
-    <slot />
+    <!-- 动态背景舞台：固定在最底层，仅顶层 #bg-stage 标记 transition:persist，
+         子 canvas/img 随父节点一并存活，避免嵌套 persist 导致 transplant 冲突。
+         首帧前保持透明，避免白屏闪烁。 -->
+    <div
+      id="bg-stage"
+      transition:persist
+      aria-hidden="true"
+      class="opacity-0"
+    >
+      <canvas id="bg-canvas"></canvas>
+      <canvas id="bg-snapshot"></canvas>
+      <img id="bg-fallback" alt="" decoding="async" />
+    </div>
+
+    <!-- 内容层：relative + z-10 确保绘制在背景之上 -->
+    <div class="relative z-10 flex-1 flex flex-col">
+      <slot />
+    </div>
     <script>
-      // 客户端脚本：主题切换、Mermaid 渲染与图表缩放
+      // 客户端脚本：主题切换、动态背景、Mermaid 渲染与图表缩放
       import "@/scripts/theme";
+      import "@/scripts/bg";
       import "@/scripts/mermaid";
       import "@/scripts/mermaid-zoom";
     </script>

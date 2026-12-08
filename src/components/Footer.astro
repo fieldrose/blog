@@ -19,12 +19,14 @@ const demosUrl = getRelativeLocaleUrl(locale, "demos");
 ---
 
 <footer
-  class:list={["app-layout", { "mt-auto": !noMarginTop }, className]}
+  class:list={[
+    "app-layout bg-glass rounded-2xl z-10 mb-3 py-6 sm:py-4",
+    { "mt-auto": !noMarginTop },
+    className,
+  ]}
   {...attrs}
 >
-  <div
-    class="border-border flex flex-col items-center justify-between border-t py-6 sm:flex-row-reverse sm:py-4"
-  >
+  <div class="flex flex-col items-center justify-between sm:flex-row-reverse">
     <Socials />
     <div class="my-2 flex flex-col items-center whitespace-nowrap sm:flex-row">
       <a

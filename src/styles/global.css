@@ -25,7 +25,7 @@
 
 /* ===== 自定义 utility：内容宽度、页面布局与激活导航 ===== */
 @utility max-w-app {
-  @apply max-w-3xl;
+  @apply max-w-7xl;
 }
 
 @utility app-layout {
