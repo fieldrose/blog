@@ -13,6 +13,7 @@
   * `store.ts`：nanostores 全局状态（项目已依赖 `@nanostores/*`），同步检测结果与当前渲染层级（`shader` / `frozen` / `static` / `gradient`）及降级原因，开发环境挂 `window.__bgStatus` 便于排查；
   * `engine.ts`：WebGL2 运行时内核（全屏 quad、uniform 上传、渲染循环、DPR/分辨率缩放、限帧、visibility 暂停）。
 * 降级阶梯：优先动态——L1 实时 shader → L2 冻结帧（低帧 / reduced-motion / saveData / 切后台时停 RAF 保留 canvas，零 GPU 占用且画质无损）→ L3 静态 webp（仅 WebGL2 不可用 / 上下文创建失败 / shader 编译报错 / `webglcontextlost` 时，且 webp 加载完成前保持 body 白色基底）→ L4 CSS 渐变（webp 加载失败）。低帧降级仅在当前会话冻结，不写持久化标记，下次加载重新尝试动态渲染。
+* 策略冻结：文章正文页在首帧后无条件冻结，直接访问与文章间导航均不等待低帧采样。复用阅读设置的「简略动画效果」布尔偏好，通过全局 `data-simple-animation` 通知背景引擎：勾选时全站实时冻结，取消时非文章页立即恢复，文章页待进入非文章页后恢复；`reduced-motion` / `saveData` 等独立约束不解除。偏好仍由现有 `reading-settings` 持久化，背景引擎不直接依赖 Pinia，也不新增存储键。
 * 在 [Layout.astro](file:///d:/study/blog/src/layouts/Layout.astro) 插入 `#bg-stage` 背景层（`position: fixed; inset: 0`，最低 z-index），承载 canvas / 降级图；仅 `#bg-stage` 顶层标记 `transition:persist` 跨 View Transitions 导航存活，`astro:after-swap` 重新绑定活节点并移除新模板带回的 `opacity-0`，避免切换闪屏。body 背景透明化，`--background` 保留为首屏兜底色与玻璃底色。
 * [theme.css](file:///d:/study/blog/src/styles/theme.css) 新增玻璃与分区 scrim 的 CSS 变量（`--glass-opacity` / `--glass-blur` / `--glass-opacity-article` / `--scrim-*`），明暗各一套值，含移动端响应式覆盖；所有颜色变量化，不散落硬编码 rgba。`--accent` 等 token 微调向翡翠绿 / 黑曜铜色系靠拢，保持视觉统一。
 * 非首页内容容器套毛玻璃（半透明实底 `color-mix(--background)` + `backdrop-filter`）；文章正文页取更高不透明度保阅读。首页分区透明度递减：hero 最透（无面板，文字靠 text-shadow + 局部 tint 兜底）→ 卡片 → 列表 → Header/Footer 最实。

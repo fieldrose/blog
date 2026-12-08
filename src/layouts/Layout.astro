@@ -123,12 +123,27 @@ const rssHref = getRelativeLocaleUrl(
     -->
     <script is:inline>
       (function () {
+        var root = document.documentElement;
+        root.setAttribute("data-simple-animation", "off");
+        document.addEventListener("astro:before-swap", function (event) {
+          var value =
+            document.documentElement.getAttribute("data-simple-animation") ||
+            "off";
+          event.newDocument.documentElement.setAttribute(
+            "data-simple-animation",
+            value
+          );
+        });
         try {
           var raw = localStorage.getItem("reading-settings");
           if (!raw) return;
           var s = JSON.parse(raw);
           if (s.__v !== 1) return;
-          var root = document.documentElement;
+          if (typeof s.simpleAnimation === "boolean")
+            root.setAttribute(
+              "data-simple-animation",
+              s.simpleAnimation ? "on" : "off"
+            );
           if (typeof s.fontScale === "number")
             root.style.setProperty("--reader-font-scale", s.fontScale);
           if (typeof s.lineHeight === "number")

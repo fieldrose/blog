@@ -1,7 +1,7 @@
 // WebGL2 背景引擎：启动、渲染循环、降帧冻结、主题交叉淡化、降级阶梯。
 // 稳态仅一个 WebGL 上下文；主题切换用一张 2D 快照画布做交叉淡化，避免双倍片元开销。
 import { BG_FRAGMENT, getBgPreset, type BgPreset, type BgTheme } from "./registry";
-import { detectBgEnv } from "./detect";
+import { detectBgEnv, type BgEnv } from "./detect";
 import { setBgStatus, type BgTier } from "./store";
 
 const VERT_SRC = `#version 300 es
@@ -39,6 +39,14 @@ function maxDpr(): number {
     : MAX_DPR_DESKTOP;
 }
 
+function isArticleRoute(pathname: string): boolean {
+  return /^\/(?:zh|en)\/posts\/(?!\d+\/?$).+/.test(pathname);
+}
+
+function readSimpleAnimation(): boolean {
+  return document.documentElement.getAttribute("data-simple-animation") === "on";
+}
+
 class BackgroundEngine {
   private stage: HTMLElement | null = null;
   private canvas: HTMLCanvasElement | null = null;
@@ -58,6 +66,8 @@ class BackgroundEngine {
 
   private inited = false;
   private tier: BgTier = "gradient";
+  private freezeReason: string | null = null;
+  private env: BgEnv | null = null;
   private currentTheme: BgTheme = "light";
   private resizeObserver: ResizeObserver | null = null;
 
@@ -79,10 +89,11 @@ class BackgroundEngine {
     }
 
     const env = detectBgEnv();
+    this.env = env;
     setBgStatus({ env });
 
-    // 不再记忆永久降级：每次加载都优先尝试动态渲染，
-    // 只有运行时低帧才冻结当前帧，不支持 WebGL 才回退静态图。
+    // Retry dynamic rendering unless a route or preference requires a freeze.
+    // Runtime degradation stays session-only; WebGL failure uses static assets.
     if (!env.webgl2) {
       this.goStatic("no-webgl2");
       return;
@@ -98,11 +109,12 @@ class BackgroundEngine {
     this.observeResize();
     this.observeVisibility();
 
-    if (env.reducedMotion || env.saveData) {
-      // 渲染一帧后冻结：保留动态首帧，之后零 GPU 开销
+    const freezeReason = this.policyFreezeReason();
+    if (freezeReason) {
+      // Render one valid frame before applying route or preference freezes.
       this.renderFrame(performance.now());
       this.fadeIn();
-      this.freeze("reduced-motion-or-save-data");
+      this.freeze(freezeReason);
       return;
     }
 
@@ -127,6 +139,38 @@ class BackgroundEngine {
     if (changed && this.resizeObserver) {
       this.resizeObserver.disconnect();
       this.observeResize();
+    }
+  }
+
+  private policyFreezeReason(): string | null {
+    if (isArticleRoute(window.location.pathname)) return "article-route";
+    if (this.env?.reducedMotion || this.env?.saveData) {
+      return "reduced-motion-or-save-data";
+    }
+    if (readSimpleAnimation()) return "simple-animation";
+    return null;
+  }
+
+  private reconcileMotion(retryLowFps: boolean): void {
+    if (this.tier === "static" || this.tier === "gradient") return;
+
+    const freezeReason = this.policyFreezeReason();
+    if (freezeReason) {
+      // Preserve the performance reason while a policy freeze takes precedence.
+      if (this.tier === "frozen" && this.freezeReason === "low-fps") {
+        this.stopLoop();
+      } else {
+        this.freeze(freezeReason);
+      }
+      return;
+    }
+
+    if (document.hidden) return;
+    if (this.tier === "frozen") {
+      if (this.freezeReason === "low-fps" && !retryLowFps) return;
+      this.startLoop();
+    } else if (this.tier === "shader" && !this.running) {
+      this.startLoop();
     }
   }
 
@@ -167,10 +211,8 @@ class BackgroundEngine {
     if (this.tier === "static") {
       // 节点替换后 img 可能丢失 src，重新加载并在就绪后显示
       this.loadFallbackAndReveal();
-    } else if (this.tier === "shader" && !this.running) {
-      this.startLoop();
-    } else if (this.tier === "frozen" && this.canvas) {
-      this.canvas.style.display = "block";
+    } else if (this.tier !== "gradient") {
+      this.reconcileMotion(true);
     }
     // 重置持久化 / 替换节点可能携带的行内显隐样式
     this.syncLayers();
@@ -293,6 +335,10 @@ class BackgroundEngine {
       this.snapshot.height = h;
     }
     this.gl.viewport(0, 0, w, h);
+    if (this.tier === "frozen") {
+      // Resizing clears the drawing buffer, so restore the frozen frame once.
+      this.renderFrame(performance.now());
+    }
   };
 
   // ---------- 渲染 ----------
@@ -326,7 +372,9 @@ class BackgroundEngine {
     if (this.running) return;
     this.running = true;
     this.tier = "shader";
+    this.freezeReason = null;
     this.startTime = performance.now();
+    this.frameDeltas = [];
     this.lastFrameTs = this.startTime;
     setBgStatus({ tier: "shader", reason: "running", fps: null });
     this.syncLayers();
@@ -371,6 +419,7 @@ class BackgroundEngine {
   private freeze(reason: string): void {
     this.stopLoop();
     this.tier = "frozen";
+    this.freezeReason = reason;
     setBgStatus({ tier: "frozen", reason });
     this.syncLayers();
   }
@@ -432,10 +481,15 @@ class BackgroundEngine {
       if (document.hidden) {
         // 切后台：暂停 RAF（不改变 tier，回前台恢复）
         this.stopLoop();
-      } else if (this.tier === "shader") {
-        this.startLoop();
+      } else {
+        this.reconcileMotion(false);
       }
     });
+  }
+
+  syncMotionPreference(): void {
+    if (!this.inited) return;
+    this.reconcileMotion(false);
   }
 
   // ---------- 主题切换 ----------
@@ -555,4 +609,8 @@ export function setBgTheme(theme: BgTheme): void {
 
 export function resyncBackground(): void {
   engine?.resync();
+}
+
+export function syncBgMotionPreference(): void {
+  engine?.syncMotionPreference();
 }

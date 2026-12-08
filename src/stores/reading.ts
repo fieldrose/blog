@@ -96,6 +96,10 @@ function applyCssVariables(state: typeof DEFAULTS) {
     "--reader-max-width",
     CONTENT_WIDTH_MAP[state.contentWidth]
   );
+  root.setAttribute(
+    "data-simple-animation",
+    state.simpleAnimation ? "on" : "off"
+  );
 }
 
 // 阅读设置 store：字号、行高、内容宽度与简略动画

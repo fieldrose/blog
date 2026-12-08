@@ -59,7 +59,7 @@ export const bgStatus = atom<{
 }>({ env: null, tier: "gradient", reason: "init", fps: null });
 ```
 
-开发环境（`import.meta.env.DEV`）把状态挂到 `window.__bgStatus` 并 `console.debug` 打一行结构化日志。状态与降级决定均不持久化——优先保证每次加载都尝试动态渲染，低帧只冻结当前会话的最后一帧，下次加载重新尝试，避免设备能力变化后被陈旧标记永久钉死在静态图。
+开发环境（`import.meta.env.DEV`）把状态挂到 `window.__bgStatus` 并 `console.debug` 打一行结构化日志。`tier` / `reason` / `fps` 与低帧降级决定均不持久化——非策略冻结场景优先保证每次加载都尝试动态渲染，低帧只冻结当前会话的最后一帧，下次加载重新尝试，避免设备能力变化后被陈旧标记永久钉死在静态图。「简略动画效果」是独立用户偏好，仍由 `reading-settings.simpleAnimation` 持久化，不得与背景运行状态混写。
 
 ## engine.ts：渲染循环与降级阶梯
 
@@ -83,6 +83,14 @@ export const bgStatus = atom<{
 - `webglcontextlost`：canvas 被清空，必须降到 static（无内容可保留）。
 - 首帧渲完后给 `#bg-stage` 加 class 触发 opacity 0→1 过渡（~800ms），避免刷新闪白（首屏由 body `--background` 兜底）。
 - 跨导航：仅 `#bg-stage` 顶层标记 `transition:persist`，子 canvas/img 随父节点存活，不重复标记（嵌套 persist 会导致 transplant 冲突、节点被替换、`opacity-0` 被新模板带回）。`astro:after-swap` 触发 `resync()`：重新绑定到当前活的 `#bg-stage` / canvas / img 引用、强制移除 `opacity-0` 保持可见；若检测到 canvas 节点被替换（`gl.canvas !== 当前 canvas`）则在新 canvas 上重建 GL 管线。`static` 层级的降级图在 `<img>` `onload` 后才显示，加载完成前舞台保持透明，露出 body 白色基底。
+
+## 路由与简略动画的冻结仲裁
+
+- 文章正文页限定为 `/zh/posts/<slug>` 与 `/en/posts/<slug>`，不含文章列表及分页。首次加载与 `astro:after-swap` 使用同一路由判定：进入文章页后在有效首帧上立即停止 RAF，文章间导航持续 frozen，不经过 FPS 采样。
+- 阅读设置的 `applyCssVariables` 将 `simpleAnimation` 同步为根元素 `data-simple-animation="on|off"`；Layout 首屏内联脚本从现有 `reading-settings` 恢复该属性，保证背景模块初始化前即可读取。`astro:before-swap` 将当前值复制到 `newDocument.documentElement`，避免 ClientRouter 交换根属性后在 `after-swap` 仲裁时误判为关闭。背景引擎只读 DOM 属性，不导入 Pinia / reading store，也不新增持久化键。
+- `scripts/bg.ts` 在现有 `data-theme` 观察器上同步监听 `data-simple-animation`，把实时变化交给引擎。引擎以「文章路由 OR 简略动画 OR reduced-motion / saveData」为策略冻结条件，集中处理 init、resync 与偏好变更，避免不同入口各自决定启停。
+- 勾选简略动画时，shader 在当前帧冻结，跨路由与刷新保持；取消时仅移除该用户约束，文章页继续保持 frozen，进入无其他冻结约束的非文章页后恢复 shader，非文章页则立即恢复。`static` / `gradient` 不通过偏好或导航升级为 shader。
+- 低帧仍是独立的会话级性能降级：非文章页导航可按既有策略清空采样并重试，文章页与简略动画的策略冻结优先，不得因低帧恢复逻辑重新启动 RAF。
 
 ## 主题联动
 

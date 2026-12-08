@@ -34,7 +34,7 @@ Layout MUST 渲染一个 `#bg-stage` 元素，`position: fixed; inset: 0`，作�
 
 ### Requirement: 降级阶梯
 
-背景渲染 MUST 优先尝试动态渲染，并按以下阶梯降级，每次降级 MUST 更新全局状态的 `tier` 与 `reason`：L1 `shader`（实时）→ L2 `frozen`（停止 RAF、保留 canvas 最后一帧）→ L3 `static`（降级 webp）→ L4 `gradient`（CSS 渐变）。低帧 / `prefers-reduced-motion` / `saveData` / 页面切后台 MUST 降到 frozen 而非 static；仅当 WebGL2 不可用、上下文创建失败、shader 编译报错或触发 `webglcontextlost` 时才降到 static；webp 加载失败时降到 gradient。低帧降级 MUST 仅在当前会话生效（冻结在最后一帧），MUST NOT 写入持久化标记，下次加载 MUST 重新尝试动态渲染。
+在非文章正文页且未开启简略动画时，背景渲染 MUST 优先尝试动态渲染，并按以下阶梯降级，每次降级 MUST 更新全局状态的 `tier` 与 `reason`：L1 `shader`（实时）→ L2 `frozen`（停止 RAF、保留 canvas 最后一帧）→ L3 `static`（降级 webp）→ L4 `gradient`（CSS 渐变）。低帧 / `prefers-reduced-motion` / `saveData` / 页面切后台 MUST 降到 frozen 而非 static；仅当 WebGL2 不可用、上下文创建失败、shader 编译报错或触发 `webglcontextlost` 时才降到 static；webp 加载失败时降到 gradient。低帧降级 MUST 仅在当前会话生效（冻结在最后一帧），MUST NOT 写入持久化标记，下次加载 MUST 重新尝试动态渲染。文章路由与简略动画属于策略冻结，复用 `frozen` 层级但不属于低帧性能降级。
 
 #### Scenario: 低帧降级为冻结帧
 
@@ -54,9 +54,63 @@ Layout MUST 渲染一个 `#bg-stage` 元素，`position: fixed; inset: 0`，作�
 - **WHEN** `<img>` 触发 `error`
 - **THEN** 隐藏 img，显示 `--background` 起的 CSS 渐变兜底，层级为 `gradient`
 
+### Requirement: 文章正文页的策略冻结
+
+文章正文页（`/zh/posts/<slug>` 与 `/en/posts/<slug>`，不含列表及分页）在 WebGL2 可用时 MUST 在有效首帧后立即进入 `frozen` 并停止 RAF，MUST NOT 等待低帧采样。直接访问、刷新与客户端导航均 MUST 遵守该策略；文章间导航持续 frozen，取消简略动画不得解除文章冻结。
+
+#### Scenario: 文章入口立即冻结
+
+- **GIVEN** WebGL2 可用、FPS 正常且简略动画默认关闭
+- **WHEN** 直接打开、刷新或通过客户端导航进入文章正文页
+- **THEN** 有效首帧后立即停止 RAF 并进入 `frozen`，不经过 FPS 低帧判定；继续切换同专栏或其他文章时始终保持 frozen
+
+#### Scenario: 离开文章页后恢复动态背景
+
+- **GIVEN** 背景仅因文章路由处于 `frozen`，简略动画已关闭且无其他冻结约束
+- **WHEN** 通过客户端导航返回首页或其他非文章正文页
+- **THEN** 清空旧 FPS 采样并恢复 `shader` 渲染；若进入另一篇文章或存在其他冻结约束，则保持 `frozen`
+
+### Requirement: 简略动画的全局策略冻结
+
+「简略动画效果」 MUST 默认关闭并沿用 `reading-settings.simpleAnimation` 持久化。阅读设置 MUST 同步根元素 `data-simple-animation="on|off"`，首屏脚本 MUST 在背景初始化前恢复该属性。背景引擎 MUST 只读取并监听该 DOM 属性，MUST NOT 直接依赖 Pinia / reading store 或新增持久化键。开启时 shader MUST 立即冻结并在所有路由与刷新后保持。关闭时仅移除该用户约束：无其他冻结约束的非文章页立即恢复，文章页待进入非文章页后恢复。系统减动画等独立约束不得解除，`static` / `gradient` 不得因此升级。
+
+#### Scenario: 开启简略动画并跨会话保持
+
+- **GIVEN** 非文章页 shader 正在渲染，简略动画处于关闭状态
+- **WHEN** 用户勾选「简略动画效果」
+- **THEN** 背景立即冻结当前帧，`reading-settings.simpleAnimation` 持久化为 `true`，根元素 `data-simple-animation` 为 `on`；刷新或重新打开任意页面后仍保持 frozen
+
+#### Scenario: 客户端导航保留简略动画偏好
+
+- **GIVEN** 简略动画已开启，非文章页背景处于 `frozen`
+- **WHEN** 通过 ClientRouter 进入文章页再返回非文章页
+- **THEN** `astro:before-swap` 将当前 `data-simple-animation="on"` 复制到新文档根元素，交换后不得出现短暂恢复 shader 的区间，目标页按路由策略保持 frozen
+
+#### Scenario: 取消简略动画按路由恢复
+
+- **GIVEN** 简略动画已开启且背景处于策略冻结
+- **WHEN** 用户在非文章页取消勾选
+- **THEN** 若无其他冻结约束则立即恢复 shader；若在文章页取消勾选则继续 frozen，直至进入无其他冻结约束的非文章页才恢复；`prefers-reduced-motion` / `saveData` 导致的 frozen 不恢复
+
+### Requirement: 冻结帧的导航恢复与尺寸同步
+
+非文章页的低帧 `frozen` 在客户端导航后可按既有策略重试 `shader`，重试前 MUST 清空旧 FPS 采样，不得因历史低帧样本立即再次冻结；文章路由、简略动画、`prefers-reduced-motion` / `saveData` 的策略冻结 MUST 优先，不得因该重试路径启动 RAF。`static` / `gradient` 层级 MUST NOT 通过该路径升级。冻结态 canvas 因 viewport resize 改写实际尺寸后 MUST 补绘一帧，确保绘图缓冲与新的 `u_resolution` 一致且背景持续可见。
+
+#### Scenario: 非文章页低帧后的导航重试
+
+- **GIVEN** 背景因 `low-fps` 在非文章页进入 `frozen`
+- **WHEN** 通过客户端导航进入另一非文章页，且简略动画与系统减动画等策略冻结均未启用
+- **THEN** 清空旧 FPS 采样并重新尝试 `shader`；若目标为文章正文页或存在任一策略冻结条件，则保持 `frozen`
+
+#### Scenario: 冻结背景随视口尺寸更新
+
+- **GIVEN** 背景处于 `frozen` 且 canvas 当前帧可见
+- **WHEN** viewport 尺寸变化导致 canvas 实际宽度或高度被重写
+- **THEN** 使用更新后的尺寸补绘一帧，canvas 不保持透明，WebGL 上下文不丢失
+
 ### Requirement: 环境检测与全局状态
 
-`src/bg/detect.ts` MUST 独立检测 WebGL2 支持、`prefers-reduced-motion`、`saveData` 及低端启发式，且 MUST NOT 在检测阶段执行渲染。检测结果与当前渲染层级（`tier` / `reason` / `fps`）MUST 同步到一个 nanostores 全局状态；开发环境 MUST 把该状态挂到 `window.__bgStatus` 并输出结构化日志，便于排查。全局状态本身 MUST NOT 持久化（每次启动重新检测）。
+`src/bg/detect.ts` MUST 独立检测 WebGL2 支持、`prefers-reduced-motion`、`saveData` 及低端启发式，且 MUST NOT 在检测阶段执行渲染。检测结果与当前渲染层级（`tier` / `reason` / `fps`）MUST 同步到一个 nanostores 全局状态；开发环境 MUST 把该状态挂到 `window.__bgStatus` 并输出结构化日志，便于排查。背景运行状态与低帧降级决定 MUST NOT 持久化（每次启动重新检测）；简略动画用户偏好由既有阅读设置独立持久化，不属于背景运行状态。
 
 #### Scenario: reduced-motion 不渲染动画
 

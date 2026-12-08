@@ -74,3 +74,16 @@
 - [x] 9.3 统一 main → footer 间距：三个 main 均加 `mb-3`（首页 main 由 `my-1` 改为 `mt-1 mb-3`），使内容面板与页脚面板间恒有 12px 间距。浏览器实测首页 / 文章页 / 专栏页 `footer.top - main.bottom` 均为 12px。
 - [x] 9.4 同步 delta spec：[spec.md](file:///d:/study/blog/openspec/changes/add-shader-background/specs/background/spec.md) 在「毛玻璃渲染隔离」下新增「兄弟面板不遮挡彼此浮层」场景；`openspec validate add-shader-background --strict` 通过。
 - [x] 9.5 `astro check` 0 errors / `pnpm build`（含 pagefind）通过。
+
+## 10. 迭代 4 修正（背景冻结与 resize）
+
+- [x] 10.1 修复低帧冻结的导航恢复：`low-fps` 导致的 frozen 允许留在文章正文页，离开文章正文页后清空旧 FPS 采样并重试 shader；reduced-motion / saveData 冻结与 static / gradient 层级保持原行为。
+- [x] 10.2 修复冻结态 resize 透明：canvas 尺寸重写后补绘一帧；浏览器验证低帧冻结回首页恢复、reduced-motion 不恢复、frozen resize 后像素非透明，并回归主题切换与图层显隐。
+- [x] 10.3 同步 delta spec 并完成 `astro check`、`pnpm build` 与 `openspec validate add-shader-background --strict`。
+
+## 11. 迭代 5 修正（文章与简略动画策略冻结）
+
+- [x] 11.1 接通全局简略动画属性：阅读设置把 `simpleAnimation` 同步为根元素 `data-simple-animation="on|off"`，Layout 首屏脚本从既有 `reading-settings` 恢复；不新增 UI 字符串或持久化键，背景引擎不直接依赖 Pinia / reading store。
+- [x] 11.2 统一背景冻结仲裁：文章正文页首帧后立即冻结，文章间导航持续 frozen；监听 `data-simple-animation` 实现全站实时开关，取消时非文章页立即恢复、文章页待离开后恢复，同时保留 reduced-motion / saveData、低帧与 static / gradient 的独立约束。
+- [x] 11.3 浏览器回归：覆盖直接打开与刷新文章、首页进入文章、同专栏切换、文章回首页、简略动画实时开关、刷新与重新打开后的持久化、文章内取消开关不恢复，以及 reduced-motion / saveData、frozen resize、主题切换和降级路径。补充验证 ClientRouter 交换文档时保留 `data-simple-animation`，不会出现短暂恢复 shader。
+- [x] 11.4 同步 delta spec 并完成 `astro check`、`pnpm build` 与 `openspec validate add-shader-background --strict`。
