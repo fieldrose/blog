@@ -165,10 +165,13 @@ const rssHref = getRelativeLocaleUrl(
   >
     <!-- 动态背景舞台：固定在最底层，仅顶层 #bg-stage 标记 transition:persist，
          子 canvas/img 随父节点一并存活，避免嵌套 persist 导致 transplant 冲突。
+         persist 必须显式命名：未命名时编译器会生成 astro-<hash>-<序号> 的 key，
+         不同页面的序号不一致会导致跨页匹配失败、舞台被替换成 opacity-0 的新副本，
+         每次导航都重新淡入一次（背景闪烁）。
          首帧前保持透明，避免白屏闪烁。 -->
     <div
       id="bg-stage"
-      transition:persist
+      transition:persist="bg-stage"
       aria-hidden="true"
       class="opacity-0"
     >
