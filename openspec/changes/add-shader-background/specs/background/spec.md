@@ -4,7 +4,7 @@
 
 ### Requirement: 背景层位于所有组件最底层
 
-Layout MUST 渲染一个 `#bg-stage` 元素，`position: fixed; inset: 0`，作为页面最底层背景载体。所有内容组件（Header / Main / Footer 及弹层）MUST 位于 `#bg-stage` 之上，`#bg-stage` MUST 设置 `pointer-events: none` 与 `aria-hidden="true"`，不拦截交互、不暴露给无障碍树。body MUST 保留 `--background` 作为首屏与降级兜底色，不得在背景未就绪时出现透明穿透导致的白屏或内容不可读。
+Layout MUST 渲染一个 `#bg-stage` 元素，`position: fixed` 并覆盖整个视口（`top: 0; left: 0; width: 100%; height: 100lvh`），作为页面最底层背景载体。高度 MUST 使用最大视口高度单位 `lvh`，避免移动端地址栏收展改变舞台尺寸。所有内容组件（Header / Main / Footer 及弹层）MUST 位于 `#bg-stage` 之上，`#bg-stage` MUST 设置 `pointer-events: none` 与 `aria-hidden="true"`，不拦截交互、不暴露给无障碍树。body MUST 保留 `--background` 作为首屏与降级兜底色，不得在背景未就绪时出现透明穿透导致的白屏或内容不可读。
 
 #### Scenario: 内容始终在背景之上
 
@@ -113,6 +113,28 @@ Layout MUST 渲染一个 `#bg-stage` 元素，`position: fixed; inset: 0`，作�
 - **GIVEN** 已在一篇文章正文页，背景处于 `frozen`
 - **WHEN** 切换同专栏另一篇文章，或刷新、调整窗口尺寸触发冻结态重绘
 - **THEN** canvas 始终以固定时刻渲染，画面构图与明暗一致，半透明内容面板的观感不发生变化
+
+#### Scenario: 运行态 resize 同步重绘不闪底色
+
+- **GIVEN** 背景处于 shader 运行态，`#bg-stage` 的兜底底色为当前主题的 `--background`（明色偏白 / 暗色偏黑）
+- **WHEN** 拖动窗口导致 viewport 连续变化，ResizeObserver 反复改写 canvas 实际宽度或高度
+- **THEN** 每次尺寸重写后 MUST 在同一个 ResizeObserver 回调内同步渲染一帧（不等下一次 RAF），使被清空的绘图缓冲在合成前已恢复为有效画面；连续 resize 过程中 MUST NOT 出现 `--background` 纯色闪烁
+
+### Requirement: 移动端滚动与背景稳定
+
+移动端滚动 MUST NOT 改变 `#bg-stage` 的尺寸或使 shader 画面发生位移 / 缩放：舞台高度固定为 `100lvh`，地址栏收起与展开始终取最大视口高度，不得触发 canvas 重建。根滚动容器 MUST 设置 `overscroll-behavior-y: none`，阻止滚动链与橡皮筋回弹把固定背景一起拖动。
+
+#### Scenario: 地址栏收展不重建背景
+
+- **GIVEN** 移动端页面可滚动，背景处于 shader 运行态
+- **WHEN** 用户上下滚动，浏览器地址栏收起或展开
+- **THEN** `#bg-stage` 高度与 canvas 实际尺寸保持不变，背景画面不随滚动发生位移或缩放，滚动结束后不出现闪烁
+
+#### Scenario: 滚动不回弹带动背景
+
+- **GIVEN** 移动端页面已滚动到顶部或底部
+- **WHEN** 用户继续下拉或上推触发 overscroll
+- **THEN** 根滚动容器不产生橡皮筋回弹或滚动链，固定背景层不随回弹位移
 
 ### Requirement: 环境检测与全局状态
 

@@ -101,3 +101,10 @@
 - [x] 13.2 文章正文改用 `.bg-glass-frame` + `.bg-glass-layer` 结构：外层负责边框与 `overflow: clip` 圆角裁剪，子层为 `100dvh` 的 sticky 模糊层，同时承载 `0.5` 半透明底色与 `backdrop-filter`，模糊层高度不再随文章增长。
 - [x] 13.3 浏览器验证 `类型全解`（20813px）、`函数`（24008px）等超长文章与短文章模糊一致，明暗主题、文章顶部 / 中段 / 底部、首页与移动端均无回归；移动端返回顶部按钮保持相对视口 `bottom: 32px`。
 - [x] 13.4 同步 delta spec 并完成 `astro check` 与 `openspec validate add-shader-background --strict`。
+
+## 14. 迭代 8 修正（resize 白闪与移动端滚动偏移）
+
+- [x] 14.1 定位 web 端 resize 白闪：改写 `canvas.width/height` 会清空绘图缓冲，运行态此前只有下一次 30fps RAF 才重绘，清空后的一帧与 `#bg-stage` 兜底底色（明色偏白 / 暗色偏黑）合成而闪烁。`resize()` 对 `shader` 态补充同一回调内的同步重绘后，插桩测得尺寸重写→绘制间隔由最长约 33ms 降至约 3ms，连续 resize 无空白缓冲帧。
+- [x] 14.2 定位移动端背景轻微滚动：背景引擎没有滚动监听，普通滚动不改变 `#bg-stage` 几何与 canvas 尺寸；真正原因是地址栏收起 / 展开改变布局视口高度，舞台随之重建并使 shader 按新分辨率重采样（实测 64px 高度变化后冻结帧像素平均差 19.46）。`#bg-stage` 高度由 `inset: 0` 改为 `100lvh`，地址栏收展不再改变舞台尺寸。
+- [x] 14.3 根滚动容器（html/body）补 `overscroll-behavior-y: none`，阻止滚动链与橡皮筋回弹带动固定背景；普通滚动与地址栏模拟下舞台 top、canvas 尺寸均保持不变。
+- [x] 14.4 同步 delta spec（新增「移动端滚动与背景稳定」需求与运行态 resize 场景）并完成 `astro check` 与 `openspec validate add-shader-background --strict`。

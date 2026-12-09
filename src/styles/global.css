@@ -7,6 +7,12 @@
 
 /* ===== 基础样式：边框统一、焦点轮廓与滚动条配色 ===== */
 @layer base {
+  /* 阻止移动端滚动链/橡皮筋回弹带动最底层的固定背景一起位移。
+     页面滚动仍由 <html> 自身的 overflow-y 承担，不建立新的滚动容器。 */
+  html,
+  body {
+    overscroll-behavior-y: none;
+  }
   * {
     @apply border-border outline-accent/75;
     scrollbar-width: auto;

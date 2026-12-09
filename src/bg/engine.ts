@@ -343,6 +343,12 @@ class BackgroundEngine {
       // Resizing clears the drawing buffer, so restore the frozen frame once.
       // 固定时刻重绘：尺寸变化不改变冻结画面的构图与明暗。
       this.renderFrame(performance.now(), FROZEN_TIME);
+    } else if (this.tier === "shader") {
+      // 修改 canvas.width/height 会按规范清空绘制缓冲（透明）。若等下一次 RAF
+      // 再绘制，这一帧就会与 #bg-stage 的兜底底色（明色偏白 / 暗色偏黑）合成，
+      // 拖动窗口时每个 resize 事件都会闪一次。ResizeObserver 回调在绘制前执行，
+      // 因此这里同步补一帧，清空后的缓冲不会被合成器采样到。
+      this.renderFrame(performance.now());
     }
   };
 

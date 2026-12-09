@@ -2,7 +2,14 @@
    初始透明度 0（由 Layout 的 opacity-0 类控制），首帧后由 engine 移除该类淡入。 */
 #bg-stage {
   position: fixed;
-  inset: 0;
+  top: 0;
+  left: 0;
+  width: 100%;
+  /* 使用 lvh（最大视口高度）而非 inset:0：移动端地址栏收起/展开只改变
+     可视视口，不改变 lvh。这样滚动过程中舞台高度稳定，不会触发画布重建，
+     既避免 shader 随视口缩放产生「背景轻微滚动」的错觉，也避免随之而来的闪烁。 */
+  height: 100vh;
+  height: 100lvh;
   z-index: 0;
   pointer-events: none;
   overflow: hidden;
