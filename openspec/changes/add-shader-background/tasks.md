@@ -5,7 +5,7 @@
 
 ## 0. 决策冻结与资产准备
 
-- [x] 0.1 在 `src/bg/registry.ts` 暂定 `light→mode 0` / `dark→mode 2` 映射；`1/2/3.webp` 与 mode 的精确对应留待后续在 registry 中敲定（本次不阻塞）
+- [x] 0.1 在 `src/bg/registry.ts` 定稿 `light→mode 0`（`2.webp` 降级帧）/ `dark→mode 2`（`3.webp` 降级帧）映射；原 `bg2.glsl` 与 `1.webp` 已移除
 - [x] 0.2 落地 `theme.css` 统一配色：明→翡翠（`--accent #0e7a52`、`--background #f7f4ec`、同色系 muted/border），暗→黑曜熔金（`--accent #d4942a`、`--background #14110c`、同色系 muted/border）；`theme.ts` 兜底值同步。（取值为预览基线，真机确认后可微调）
 - [x] 0.3 定稿首页分区与非首页玻璃的 CSS 变量起始值（见 design.md 表格），移动端响应式覆盖就位
 
@@ -87,3 +87,17 @@
 - [x] 11.2 统一背景冻结仲裁：文章正文页首帧后立即冻结，文章间导航持续 frozen；监听 `data-simple-animation` 实现全站实时开关，取消时非文章页立即恢复、文章页待离开后恢复，同时保留 reduced-motion / saveData、低帧与 static / gradient 的独立约束。
 - [x] 11.3 浏览器回归：覆盖直接打开与刷新文章、首页进入文章、同专栏切换、文章回首页、简略动画实时开关、刷新与重新打开后的持久化、文章内取消开关不恢复，以及 reduced-motion / saveData、frozen resize、主题切换和降级路径。补充验证 ClientRouter 交换文档时保留 `data-simple-animation`，不会出现短暂恢复 shader。
 - [x] 11.4 同步 delta spec 并完成 `astro check`、`pnpm build` 与 `openspec validate add-shader-background --strict`。
+
+## 12. 迭代 6 修正（冻结帧一致性与组件收尾）
+
+- [x] 12.1 修复「切换文章时内容区透明度变化」：根因不是 CSS 覆盖顺序（文章页与列表页均走同一 `.bg-glass-strong`），而是冻结帧按 `performance.now()` 取时刻，初始冻结、resize 与 GL 重绑都会在任意时刻重绘，背景明暗随操作漂移，透过 50% 半透明面板后观感不同。[engine.ts](file:///d:/study/blog/src/bg/engine.ts) 引入固定时刻 `FROZEN_TIME`，所有冻结态重绘（初始冻结 / 导航重绑 / resize / 主题切换）统一按该时刻渲染。
+- [x] 12.2 移除未采用的 `bg2.glsl`（cosmic cliffs nebula）及其降级帧 `1.webp`；[registry.ts](file:///d:/study/blog/src/bg/registry.ts) 降级帧定稿为明色 `2.webp`、暗色 `3.webp`。
+- [x] 12.3 分页导航与其它面板统一：[Pagination.astro](file:///d:/study/blog/src/components/Pagination.astro) 外层加 `app-layout bg-glass rounded-2xl z-10 mb-3 px-4 py-4`，宽度 / 圆角 / 透明度与内容区、页脚对齐，上下间距统一为 12px（浏览器实测 `main.bottom → nav.top`、`nav.bottom → footer.top` 均为 12px）。
+- [x] 12.4 同步 delta spec 并完成 `astro check`、`pnpm build` 与 `openspec validate add-shader-background --strict`。
+
+## 13. 迭代 7 修正（长文章视口模糊层）
+
+- [x] 13.1 定位长文模糊失效根因：面板自身是上万像素高的绘制层，`backdrop-filter` 无论放在面板上还是面板内的 sticky 伪元素上都会被浏览器跳过合成，与 Mermaid、CSS 覆盖顺序和透明度变量无关。
+- [x] 13.2 文章正文改用 `.bg-glass-frame` + `.bg-glass-layer` 结构：外层负责边框与 `overflow: clip` 圆角裁剪，子层为 `100dvh` 的 sticky 模糊层，同时承载 `0.5` 半透明底色与 `backdrop-filter`，模糊层高度不再随文章增长。
+- [x] 13.3 浏览器验证 `类型全解`（20813px）、`函数`（24008px）等超长文章与短文章模糊一致，明暗主题、文章顶部 / 中段 / 底部、首页与移动端均无回归；移动端返回顶部按钮保持相对视口 `bottom: 32px`。
+- [x] 13.4 同步 delta spec 并完成 `astro check` 与 `openspec validate add-shader-background --strict`。

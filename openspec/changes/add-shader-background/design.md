@@ -32,7 +32,7 @@ export const BG_PRESETS = {
 } as const;
 ```
 
-未来切换/新增 shader 只改此文件与放资源，engine 不动。`1/2/3.webp` 与 mode 的精确映射留待后续在 registry 中敲定（本次先按 `light→mode0`、`dark→mode2` 推进）。
+未来切换/新增 shader 只改此文件与放资源，engine 不动。降级帧映射：`2.webp` → 翡翠（mode 0），`3.webp` → 黑曜（mode 2）。
 
 ## detect.ts + store.ts：检测与全局状态
 
@@ -127,7 +127,7 @@ export const bgStatus = atom<{
 |---|---|---|---|---|
 | `--glass-opacity` | 非首页内容玻璃底不透明度 | 0.80 | 0.85 | 0.86 |
 | `--glass-blur` | 玻璃模糊半径 | 28px | 28px | 18px |
-| `--glass-opacity-article` | 文章正文页（更实） | 0.93 | 0.95 | 0.95 |
+| `--glass-opacity-article` | 文章正文页（与普通面板一致） | 0.50 | 0.50 | 0.50 |
 | `--scrim-header` / `--scrim-footer` | 页头页脚（最实） | 1 | 1 | 1 |
 | `--scrim-hero` | hero 面板（最透，无面板） | 0 | 0 | 0 |
 | `--scrim-hero-text` | hero 文字块局部 tint | 0.18 | 0.28 | 0.32 |
@@ -137,6 +137,8 @@ export const bgStatus = atom<{
 玻璃底实现：`background: color-mix(in srgb, var(--background) calc(var(--glass-opacity) * 100%), transparent); backdrop-filter: blur(var(--glass-blur)) saturate(1.2);`。暗色整体比明色高约 0.05（黑曜对比更强，需更实保底）；移动端 blur 下调、不透明度上调（小屏文字贴边、GPU 弱）。
 
 首页分区：各 section 容器设 `--scrim-opacity` 局部变量；hero 不放面板（`--scrim-hero: 0`），文字加 `text-shadow` + 文字块后一层 `--scrim-hero-text` 的局部 tint（只罩文字，不铺整屏）。非首页内容容器（[Main.astro](file:///d:/study/blog/src/components/Main.astro) / PostLayout 等）套 `.bg-glass` utility，文章正文页用 `--glass-opacity-article`。
+
+长文章不把 `backdrop-filter` 放在面板自身上：面板是数千至上万像素高的绘制层，部分浏览器 / GPU 会因区域过大跳过模糊合成，只保留半透明底色。文章正文改为 `.bg-glass-frame` 外层（边框 + `overflow: clip`）加 `.bg-glass-layer` 子层（`position: sticky`、`100dvh`、半透明底色 + `backdrop-filter`），模糊层高度恒等于视口高度，与文章长度无关；`overflow: clip` 只做圆角裁剪，不建立滚动容器，也不改变 `position: fixed` 后代的包含块。
 
 ## 配套修正
 

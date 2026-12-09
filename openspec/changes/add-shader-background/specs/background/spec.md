@@ -34,13 +34,13 @@ Layout MUST 渲染一个 `#bg-stage` 元素，`position: fixed; inset: 0`，作�
 
 ### Requirement: 降级阶梯
 
-在非文章正文页且未开启简略动画时，背景渲染 MUST 优先尝试动态渲染，并按以下阶梯降级，每次降级 MUST 更新全局状态的 `tier` 与 `reason`：L1 `shader`（实时）→ L2 `frozen`（停止 RAF、保留 canvas 最后一帧）→ L3 `static`（降级 webp）→ L4 `gradient`（CSS 渐变）。低帧 / `prefers-reduced-motion` / `saveData` / 页面切后台 MUST 降到 frozen 而非 static；仅当 WebGL2 不可用、上下文创建失败、shader 编译报错或触发 `webglcontextlost` 时才降到 static；webp 加载失败时降到 gradient。低帧降级 MUST 仅在当前会话生效（冻结在最后一帧），MUST NOT 写入持久化标记，下次加载 MUST 重新尝试动态渲染。文章路由与简略动画属于策略冻结，复用 `frozen` 层级但不属于低帧性能降级。
+在非文章正文页且未开启简略动画时，背景渲染 MUST 优先尝试动态渲染，并按以下阶梯降级，每次降级 MUST 更新全局状态的 `tier` 与 `reason`：L1 `shader`（实时）→ L2 `frozen`（停止 RAF、按固定时刻渲染并保留 canvas 单帧）→ L3 `static`（降级 webp）→ L4 `gradient`（CSS 渐变）。低帧 / `prefers-reduced-motion` / `saveData` / 页面切后台 MUST 降到 frozen 而非 static；仅当 WebGL2 不可用、上下文创建失败、shader 编译报错或触发 `webglcontextlost` 时才降到 static；webp 加载失败时降到 gradient。低帧降级 MUST 仅在当前会话生效（冻结为固定时刻的单帧画面），MUST NOT 写入持久化标记，下次加载 MUST 重新尝试动态渲染。文章路由与简略动画属于策略冻结，复用 `frozen` 层级但不属于低帧性能降级。
 
 #### Scenario: 低帧降级为冻结帧
 
 - **GIVEN** 设备支持 WebGL2，但 shader 运行后连续 30 帧 FPS 低于 24
 - **WHEN** 判定成立
-- **THEN** 渲染层级变为 `frozen`，RAF 停止，canvas 保留最后一帧，不写入持久化降级标记（下次加载重新尝试 shader），`window.__bgStatus.reason` 记录低帧
+- **THEN** 渲染层级变为 `frozen`，RAF 停止，canvas 保留固定时刻的单帧画面，不写入持久化降级标记（下次加载重新尝试 shader），`window.__bgStatus.reason` 记录低帧
 
 #### Scenario: 无 WebGL 降级为静态图
 
@@ -78,7 +78,7 @@ Layout MUST 渲染一个 `#bg-stage` 元素，`position: fixed; inset: 0`，作�
 
 - **GIVEN** 非文章页 shader 正在渲染，简略动画处于关闭状态
 - **WHEN** 用户勾选「简略动画效果」
-- **THEN** 背景立即冻结当前帧，`reading-settings.simpleAnimation` 持久化为 `true`，根元素 `data-simple-animation` 为 `on`；刷新或重新打开任意页面后仍保持 frozen
+- **THEN** 背景立即冻结（按固定时刻渲染单帧），`reading-settings.simpleAnimation` 持久化为 `true`，根元素 `data-simple-animation` 为 `on`；刷新或重新打开任意页面后仍保持 frozen
 
 #### Scenario: 客户端导航保留简略动画偏好
 
@@ -94,7 +94,7 @@ Layout MUST 渲染一个 `#bg-stage` 元素，`position: fixed; inset: 0`，作�
 
 ### Requirement: 冻结帧的导航恢复与尺寸同步
 
-非文章页的低帧 `frozen` 在客户端导航后可按既有策略重试 `shader`，重试前 MUST 清空旧 FPS 采样，不得因历史低帧样本立即再次冻结；文章路由、简略动画、`prefers-reduced-motion` / `saveData` 的策略冻结 MUST 优先，不得因该重试路径启动 RAF。`static` / `gradient` 层级 MUST NOT 通过该路径升级。冻结态 canvas 因 viewport resize 改写实际尺寸后 MUST 补绘一帧，确保绘图缓冲与新的 `u_resolution` 一致且背景持续可见。
+非文章页的低帧 `frozen` 在客户端导航后可按既有策略重试 `shader`，重试前 MUST 清空旧 FPS 采样，不得因历史低帧样本立即再次冻结；文章路由、简略动画、`prefers-reduced-motion` / `saveData` 的策略冻结 MUST 优先，不得因该重试路径启动 RAF。`static` / `gradient` 层级 MUST NOT 通过该路径升级。冻结态 canvas 因 viewport resize 改写实际尺寸后 MUST 补绘一帧，确保绘图缓冲与新的 `u_resolution` 一致且背景持续可见。所有冻结态重绘（初始冻结、导航重绑、resize、主题切换）MUST 使用同一个固定时刻渲染，使冻结画面不随加载时机或导航漂移，半透明毛玻璃面板透出的背景明暗在不同文章页之间保持一致。
 
 #### Scenario: 非文章页低帧后的导航重试
 
@@ -106,7 +106,13 @@ Layout MUST 渲染一个 `#bg-stage` 元素，`position: fixed; inset: 0`，作�
 
 - **GIVEN** 背景处于 `frozen` 且 canvas 当前帧可见
 - **WHEN** viewport 尺寸变化导致 canvas 实际宽度或高度被重写
-- **THEN** 使用更新后的尺寸补绘一帧，canvas 不保持透明，WebGL 上下文不丢失
+- **THEN** 使用更新后的尺寸补绘一帧，canvas 不保持透明，WebGL 上下文不丢失；补绘画面与初始冻结画面构图一致
+
+#### Scenario: 文章间切换背景观感一致
+
+- **GIVEN** 已在一篇文章正文页，背景处于 `frozen`
+- **WHEN** 切换同专栏另一篇文章，或刷新、调整窗口尺寸触发冻结态重绘
+- **THEN** canvas 始终以固定时刻渲染，画面构图与明暗一致，半透明内容面板的观感不发生变化
 
 ### Requirement: 环境检测与全局状态
 
@@ -130,13 +136,13 @@ Layout MUST 渲染一个 `#bg-stage` 元素，`position: fixed; inset: 0`，作�
 
 ### Requirement: 毛玻璃与分区透明度
 
-内容容器 MUST 使用毛玻璃底：`--background` 按 `--glass-opacity` 与透明混合 + `backdrop-filter` 模糊，所有参数 MUST 由 CSS 变量控制并可在明暗主题与移动端分别取值。文章正文页使用 `--glass-opacity-article` 控制（当前预览阶段与 `--glass-opacity` 统一取 0.5，后续可按可读性回调分离）。首页内容容器、Header 与 Footer MUST 与非首页内容容器一致使用毛玻璃（`--glass-opacity`），宽度 / 圆角 / 透明度互相对齐，MUST NOT 使用不透明度 1 的实心面板。首页各区域 MUST 按分区设置 `--scrim-*` 透明度：hero 最透（无面板，仅文字靠 `text-shadow` 与 `--scrim-hero-text` 局部 tint 兜底）→ 卡片 → 列表。所有颜色与透明度 MUST 变量化，不得散落硬编码 `rgba`。
+内容容器 MUST 使用毛玻璃底：`--background` 按 `--glass-opacity` 与透明混合 + `backdrop-filter` 模糊，所有参数 MUST 由 CSS 变量控制并可在明暗主题与移动端分别取值。文章正文页使用 `--glass-opacity-article` 控制（当前预览阶段与 `--glass-opacity` 统一取 0.5，后续可按可读性回调分离）。首页内容容器、Header、Footer 与分页导航 MUST 与非首页内容容器一致使用毛玻璃（`--glass-opacity`），宽度 / 圆角 / 透明度互相对齐，MUST NOT 使用不透明度 1 的实心面板。首页各区域 MUST 按分区设置 `--scrim-*` 透明度：hero 最透（无面板，仅文字靠 `text-shadow` 与 `--scrim-hero-text` 局部 tint 兜底）→ 卡片 → 列表。所有颜色与透明度 MUST 变量化，不得散落硬编码 `rgba`。
 
-#### Scenario: 文章页玻璃更实
+#### Scenario: 文章页玻璃透明度与普通面板一致
 
 - **GIVEN** 打开一篇文章正文
 - **WHEN** 检查内容容器玻璃底
-- **THEN** 其不透明度使用 `--glass-opacity-article`（高于普通内容页的 `--glass-opacity`），背景透出比例更低
+- **THEN** 其不透明度使用 `--glass-opacity-article: 0.5`，与普通内容页的 `--glass-opacity` 一致；长文章通过视口高度的 sticky 模糊层保持效果，不通过提高实底透明度兜底
 
 #### Scenario: hero 最透且文字可读
 
@@ -144,9 +150,21 @@ Layout MUST 渲染一个 `#bg-stage` 元素，`position: fixed; inset: 0`，作�
 - **WHEN** 检查 hero
 - **THEN** hero 无全宽玻璃面板（`--scrim-hero` 为 0），背景完整可见；hero 文字带 `text-shadow` 与局部 tint，在高对比背景纹理上保持可读
 
+#### Scenario: 分页导航与其它面板一致
+
+- **GIVEN** 文章列表页存在多页分页
+- **WHEN** 检查分页导航面板
+- **THEN** 其宽度（`app-layout`）、圆角（`rounded-2xl`）与透明度（`--glass-opacity`）与内容区、页脚对齐，且与相邻面板的上下间距一致
+
 ### Requirement: 毛玻璃渲染隔离
 
-`.bg-glass` / `.bg-glass-strong` 的背景、边框与 `backdrop-filter` MUST 渲染在 `::before` 伪元素上；宿主元素自身 MUST NOT 持有 `backdrop-filter`、`filter`、`transform` 或 `perspective`，以免为其 `position: fixed` 后代创建包含块。宿主元素 MUST 设 `position: relative` 与 `isolation: isolate`，使负 `z-index` 的 `::before` 被限制在当前层叠上下文内、始终位于内容之下。
+`.bg-glass` 与 `.bg-glass-strong` 的背景、边框和模糊 MUST 位于 `::before`。文章正文 MUST 使用 `.bg-glass-frame`：边框与 `overflow: clip` 位于外层，半透明底色与 `backdrop-filter` 位于其子元素 `.bg-glass-layer`，该层 MUST 为 `position: sticky`、高度 `100dvh`，模糊层本身不得随文章长度增长。宿主 MUST 设 `position: relative` 与 `isolation: isolate`，且 MUST NOT 持有 `backdrop-filter`、`filter`、`transform` 或 `perspective`，以免改变 `position: fixed` 后代的包含块。
+
+#### Scenario: 超高文章仍保持背景模糊
+
+- **GIVEN** 文章正文容器高度远超视口高度
+- **WHEN** 在文章顶部、中段与底部检查玻璃面板
+- **THEN** `.bg-glass-layer` 高度恒为 `100dvh` 且随滚动覆盖可见区域，面板边角由外层 `overflow: clip` 裁剪；正文在各滚动位置均保持与短文章一致的模糊与透明度，不因文章长度出现「只剩底色」的差异
 
 #### Scenario: 移动端固定元素相对视口定位
 

@@ -40,11 +40,9 @@
 }
 
 /* 玻璃面板：半透明实底 + 背景模糊，保文字可读的同时透出 shader 色调。
-   用于内容区（Main）、首页、页首与页脚；文章正文用 .bg-glass-strong（更实）。
-   背景 / 边框 / 模糊放在 ::before 上，元素本身不持 backdrop-filter：
-   否则 backdrop-filter 会为 position:fixed 后代建立包含块，把移动端返回顶部等
-   固定元素 trap 在面板内而非相对视口定位。isolation:isolate 把负 z-index 的
-   ::before 限制在当前层叠上下文内，始终位于内容之下。 */
+   默认背景 / 边框 / 模糊放在 ::before 上；长文章的 .bg-glass-viewport 拆分结构
+   见下方。元素本身不持 backdrop-filter，避免为 position:fixed 后代建立包含块。
+   isolation:isolate 把负 z-index 伪元素限制在当前层叠上下文、置于内容之下。 */
 .bg-glass,
 .bg-glass-strong {
   position: relative;
@@ -72,6 +70,31 @@
   background-color: var(--glass-strong-bg);
 }
 
+/* 长文章面板：面板本身高达数千至数万像素，直接在其上或内部做 backdrop-filter
+   时，部分浏览器会把整个模糊区域判为过大而跳过合成，只剩半透明底色。
+   因此玻璃拆到面板外层的独立层：sticky 且高度固定为视口高度，不随文章增长。
+   外层 overflow: clip 负责圆角裁剪；它不建立滚动容器，不阻断 sticky 与
+   position: fixed 后代。 */
+.bg-glass-frame {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  border: 1px solid var(--glass-border);
+}
+
+.bg-glass-frame > .bg-glass-layer {
+  position: sticky;
+  top: 0;
+  z-index: 0;
+  display: block;
+  height: 100dvh;
+  margin-bottom: -100dvh;
+  background-color: var(--glass-strong-bg);
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  backdrop-filter: blur(var(--glass-blur));
+  pointer-events: none;
+}
+
 /* hero 区最透：不盖面板，文字靠背景色光晕提升与 shader 的对比度 */
 .hero-readable {
   text-shadow: var(--scrim-hero-text);
@@ -82,11 +105,17 @@
   #bg-stage {
     display: none !important;
   }
-  /* 纸面不做毛玻璃，::before 回落实色背景 */
+  /* 纸面不做毛玻璃，玻璃层回落实色背景 */
   .bg-glass::before,
   .bg-glass-strong::before {
     background-color: var(--background) !important;
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
+  }
+  .bg-glass-frame > .bg-glass-layer {
+    display: none !important;
+  }
+  .bg-glass-frame {
+    background-color: var(--background) !important;
   }
 }

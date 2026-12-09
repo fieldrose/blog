@@ -22,6 +22,10 @@ const TARGET_FPS = 30;
 const MIN_FPS = 24;
 const SAMPLE_MS = 2000;
 const FADE_MS = 600;
+// 冻结态（文章页 / 策略冻结）统一使用的固定时刻（秒）。
+// 若按 performance.now() 取帧，冻结画面会随加载或 resize 时机漂移，
+// 让半透明的毛玻璃内容面板透出的背景明暗发生变化，观感不一致。
+const FROZEN_TIME = 0;
 // 使 shader 视差偏移为 0 的 u_view 取值（见 fluid-jade-nebula-core.glsl 的 drag 计算）
 const NEUTRAL_VIEW: [number, number] = [0.35, 0.12];
 const MAX_DPR_DESKTOP = 1.25;
@@ -112,7 +116,7 @@ class BackgroundEngine {
     const freezeReason = this.policyFreezeReason();
     if (freezeReason) {
       // Render one valid frame before applying route or preference freezes.
-      this.renderFrame(performance.now());
+      this.renderFrame(performance.now(), FROZEN_TIME);
       this.fadeIn();
       this.freeze(freezeReason);
       return;
@@ -201,7 +205,7 @@ class BackgroundEngine {
       }
       this.resize();
       if (this.tier === "frozen") {
-        this.renderFrame(performance.now());
+        this.renderFrame(performance.now(), FROZEN_TIME);
       }
     }
 
@@ -337,7 +341,8 @@ class BackgroundEngine {
     this.gl.viewport(0, 0, w, h);
     if (this.tier === "frozen") {
       // Resizing clears the drawing buffer, so restore the frozen frame once.
-      this.renderFrame(performance.now());
+      // 固定时刻重绘：尺寸变化不改变冻结画面的构图与明暗。
+      this.renderFrame(performance.now(), FROZEN_TIME);
     }
   };
 
@@ -347,12 +352,15 @@ class BackgroundEngine {
     // mode / params 在下一次 renderFrame 读取 currentTheme，无需立即上传
   }
 
-  private renderFrame(now: number): void {
+  private renderFrame(
+    now: number,
+    atTime = (now - this.startTime) / 1000
+  ): void {
     const gl = this.gl;
     if (!gl || !this.program) return;
     const preset: BgPreset = getBgPreset(this.currentTheme);
 
-    const t = (now - this.startTime) / 1000;
+    const t = atTime;
     gl.uniform2f(this.locs.u_resolution ?? null, this.canvas!.width, this.canvas!.height);
     gl.uniform1f(this.locs.u_time ?? null, t);
     gl.uniform4f(
@@ -422,6 +430,9 @@ class BackgroundEngine {
     this.freezeReason = reason;
     setBgStatus({ tier: "frozen", reason });
     this.syncLayers();
+    // 冻结前按固定时刻重绘一帧：即便从运行态（首页）进入文章页，
+    // 所有文章页也呈现同一背景，半透明内容面板的观感保持一致。
+    this.renderFrame(performance.now(), FROZEN_TIME);
   }
 
   // ---------- 降级 ----------
@@ -527,7 +538,7 @@ class BackgroundEngine {
     this.snapshot.style.display = "block";
     // 底层切到新主题渲染下一帧（循环会自动拾取 currentTheme；冻结态主动渲染一帧）
     if (this.tier === "frozen") {
-      this.renderFrame(performance.now());
+      this.renderFrame(performance.now(), FROZEN_TIME);
     }
     // 强制重排后开始淡出
     // eslint-disable-next-line @typescript-eslint/no-unused-expressions
