@@ -100,9 +100,24 @@ function UserMenuInner({ labels, variant = "header" }: Props) {
           ref={triggerRef}
           type="button"
           onClick={() => setDialogOpen(true)}
-          className="focus-outline border-border hover:border-accent hover:text-accent rounded-md border px-3 py-1 text-sm font-medium"
+          title={labels.signIn}
+          aria-label={labels.signIn}
+          className="focus-outline hover:text-accent relative size-8 shrink-0"
         >
-          {labels.signIn}
+          {/* 与已登录头像同为 size-8：水合前后宽度一致，避免导航栏横向跳动 */}
+          <svg
+            className="absolute top-1/2 left-1/2 size-6 -translate-x-1/2 -translate-y-1/2"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+            <circle cx="12" cy="7" r="4" />
+          </svg>
         </button>
         {dialogOpen && (
           <AuthDialog labels={labels} onClose={closeDialogAndRefocus} />
