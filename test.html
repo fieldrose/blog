@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SVG Filter Demo</title>
+    <style>
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #f5f5f5;
+            font-family: system-ui, sans-serif;
+        }
+    </style>
+</head>
+<body>
+    <svg width="420" height="200" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+            <!-- filter 必须在 <svg> 命名空间内，不能直接放在 HTML 的 <head> 里 -->
+            <filter id="wc" x="-20%" y="-20%" width="140%" height="140%">
+                <!-- 给 turbulence 显式 result 命名，displacementMap 的 in2 才能引用到 -->
+                <feTurbulence
+                    type="fractalNoise"
+                    baseFrequency="0.012"
+                    numOctaves="3"
+                    seed="3"
+                    result="turbulence"
+                />
+                <!-- xChannelSelector/yChannelSelector 用 R/G 通道：
+                     turbulence 的 alpha 通道恒为 1，用默认的 A 只会整体平移，看不到扭曲纹理 -->
+                <feDisplacementMap
+                    in="SourceGraphic"
+                    in2="turbulence"
+                    scale="40"
+                    xChannelSelector="R"
+                    yChannelSelector="G"
+                />
+            </filter>
+        </defs>
+        <!-- 必须有元素显式引用 filter，滤镜才会作用上去 -->
+        <text
+            x="50%"
+            y="50%"
+            text-anchor="middle"
+            dominant-baseline="middle"
+            font-size="56"
+            font-weight="700"
+            fill="#2563eb"
+            filter="url(#wc)"
+        >
+            SVG Filter
+        </text>
+    </svg>
+</body>
+</html>

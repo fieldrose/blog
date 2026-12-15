@@ -50,6 +50,7 @@
     "mermaid": "11.17.2",
     "nanostores": "^1.5.3",
     "pinia": "^4.0.3",
+    "pixi.js": "^8.23.0",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "rehype-callouts": "^2.2.0",
@@ -60,6 +61,7 @@
     "sharp": "^0.35.2",
     "slugify": "^1.6.9",
     "tailwindcss": "^4.3.2",
+    "three": "^0.187.0",
     "tslib": "^2.8.1",
     "vue": "^3.5.42",
     "zod": "^4.6.5"
@@ -73,6 +75,7 @@
     "@types/lodash.kebabcase": "^4.1.9",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.187.0",
     "@typescript-eslint/parser": "^8.62.0",
     "@vitejs/plugin-basic-ssl": "^2.3.0",
     "cross-env": "^10.1.0",
