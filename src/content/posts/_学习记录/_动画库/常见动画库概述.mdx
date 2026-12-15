@@ -1,0 +1,92 @@
+---
+author: Mimas
+pubDatetime: 2026-12-14T11:00:00Z
+modDatetime: 2026-12-14T03:30:00Z
+title: "常见动画库概述"
+slug: 常见动画库概述
+featured: false
+draft: false
+tags:
+  - 动画库
+description: ""
+---
+import GSAPTest from "./example/GSAPTest.vue";
+import AnimateTest from "./example/AnimateTest.vue";
+
+## Table of Contents
+
+## 常见动画库
+
+- GSAP
+- Anime.js
+- SplitText
+- Pixi.js
+- Three.js
+- Curtains.js
+- Apache ECharts
+- Rough.js
+- Vivus
+- SVG Filter
+- tsParticles
+- Matter.js
+
+### 按实现方式分类
+
+- 补间：改值（起点，终点，缓动曲线，自动计算中间值），不修改画面
+- 渲染：每帧都重新绘制画面
+- 形状：图形或可视化抽象关系和数据
+- 模拟：物理模拟，如重力、碰撞检测等
+
+### 补间动画库
+
+浏览器默认60fps，即每帧1000ms/60ms=16.67ms。
+补间动画库在每帧之间计算中间值，实现平滑的动画效果。
+
+#### GSAP
+
+特点：时间轴主引擎，一条tl可以编排全部动效。
+
+适用于：广告页，产品动画，滚动叙事
+
+原理：
+
+- 一个Ticker统一推动时钟
+- 补间=起点+终点+缓动曲线
+- 时间轴可回放，变速，嵌套
+
+使用方法：
+
+```javascript
+import { gsap } from "gsap";
+const tl = gsap.timeline();
+tl.to(".box", { x: 100, duration: 1 }).from(".box", { x: 0 });
+```
+示例：
+
+<GSAPTest client:visible />
+
+#### Anime.js
+
+[文档地址](https://animejs.com/)
+
+特点：简单易用，支持链式调用，无依赖。简化版GSAP。
+
+适用于：小型项目，图标动效等，快速实现简单动画。
+
+原理：
+
+- 目标可以是DOM元素、也可使用纯对象。
+- 零依赖，体积10KB+
+- 内置stagger/timeline/路径
+
+使用方法：
+
+```javascript
+import { animate, stagger } from "animejs";
+animate('.dot',{x:480,opacity:[0,1],delay:stagger(80),loop:true})
+```
+示例：
+
+<AnimateTest client:visible />
+
+
