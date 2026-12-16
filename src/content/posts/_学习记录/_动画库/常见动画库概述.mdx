@@ -1,14 +1,14 @@
 ---
 author: Mimas
 pubDatetime: 2026-12-14T11:00:00Z
-modDatetime: 2026-12-14T03:30:00Z
+modDatetime: 2026-12-15T14:00:00Z
 title: "常见动画库概述"
 slug: 常见动画库概述
-featured: false
+featured: true
 draft: false
 tags:
   - 动画库
-description: ""
+description: "把常见动画库按职责归为补间、渲染、形状、模拟四类：补间库只改属性值，渲染库每帧重绘，形状库负责结构与数据映射，模拟库内置物理积分；逐库整理适用场景、运行原理与最小可运行写法，并对比 Canvas、SVG、WebGL 三类渲染通道的取舍。"
 ---
 import GSAPTest from "./example/GSAPTest.vue";
 import AnimateTest from "./example/AnimateTest.vue";
@@ -16,409 +16,465 @@ import GSAPSplitTextTest from "./example/GSAPSplitTextTest.vue";
 import PixiTest from "./example/PixiTest.vue";
 import ThreeTest from "./example/ThreeTest.vue";
 
-## Table of Contents
+## Table of contents
 
-## 常见动画库
 
-- GSAP
-- Anime.js
-- SplitText
-- Pixi.js
-- Three.js
-- Curtains.js
-- Apache ECharts
-- Rough.js
-- Vivus
-- SVG Filter
-- tsParticles
-- Matter.js
+## 一、按实现方式分类
 
-### 按实现方式分类
+| 类别 | 职责 | 每帧动作 | 代表库 |
+| --- | --- | --- | --- |
+| 补间 | 由起止值与缓动曲线计算属性中间值 | 只改样式或属性，绘制交给浏览器 | GSAP、Anime.js、SplitText |
+| 渲染 | 重建整幅画面 | 清屏后重新绘制 | Pixi.js、Three.js、Curtains.js |
+| 形状 | 把结构、关系与数据映射为图形 | 按数据重算图形 | ECharts、Rough.js、Vivus、SVG Filter |
+| 模拟 | 内置物理积分与碰撞解算 | 先积分再绘制 | tsParticles、Matter.js |
 
-- 补间：改值（起点，终点，缓动曲线，自动计算中间值），不修改画面
-- 渲染：每帧都重新绘制画面
-- 形状：图形或可视化抽象关系和数据
-- 模拟：物理模拟，如重力、碰撞检测等
+四类并非互斥：Curtains.js 把 DOM 图片交给 WebGL 平面，Matter.js 通常需要外接渲染层，GSAP 也常作为 Pixi.js 的时间轴驱动。分类只用于判断库的主要职责与性能瓶颈所在。
 
-### 补间动画库
+## 二、补间动画库
 
-浏览器默认60fps，即每帧1000ms/60ms=16.67ms。
-补间动画库在每帧之间计算中间值，实现平滑的动画效果。
+补间库不接触渲染管线，只负责在每帧算出属性值并写回 DOM 或对象，动画的合成与合成层提升由浏览器自己完成。
 
-#### GSAP
+### 2.1 GSAP
 
-特点：时间轴主引擎，一条tl可以编排全部动效。
+**特点**：以时间轴为主引擎，一条 timeline 可编排整页动效，插件生态覆盖滚动、文本、SVG 路径等场景。
 
-适用于：广告页，产品动画，滚动叙事
+**适用场景**：广告页、产品发布页、滚动叙事、需要精确编排时序的复杂动效。
 
-原理：
+**原理**：
 
-- 一个Ticker统一推动时钟
-- 补间=起点+终点+缓动曲线
-- 时间轴可回放，变速，嵌套
+- 单一 ticker 统一推动时钟，所有补间共享同一帧回调
+- 补间 = 起点 + 终点 + 缓动曲线 + 时长，中间值按时长插值
+- 时间轴可整体回放、变速（`timeScale`）、嵌套与反向播放
 
-使用方法：
+**用法**：
 
-```javascript
+```js
 import { gsap } from "gsap";
-const tl = gsap.timeline();
-tl.to(".box", 
-  { 
-    x: 100, 
-    duration: 1 
-  })
-.from(".box", { x: 0 });
+
+// from 定义起点，to 定义终点，按加入顺序串行播放
+const tl = gsap.timeline({ repeat: -1, yoyo: true });
+
+tl.from(".box", { opacity: 0, y: 20, duration: 0.6 }).to(".box", {
+  x: 100,
+  duration: 1,
+  ease: "power2.out",
+});
 ```
-示例：
+
+**示例**：
 
 <GSAPTest client:visible />
 
-#### Anime.js
+### 2.2 Anime.js
 
 [文档地址](https://animejs.com/)
 
-特点：简单易用，支持链式调用，无依赖。简化版GSAP。
+**特点**：零依赖、API 简洁，目标可为 DOM 元素、SVG 属性或普通对象，压缩后体积在 20KB 量级。
 
-适用于：小型项目，图标动效等，快速实现简单动画。
+**适用场景**：中小型项目、图标与加载动效、需要快速落地的轻量动画。
 
-原理：
+**原理**：
 
-- 目标可以是DOM元素、也可使用纯对象。
-- 零依赖，体积10KB+
-- 内置stagger/timeline/路径
+- 目标抽象为「元素 + 属性表」，不关心目标是 DOM 还是纯对象
+- 内置 `stagger` 错峰、`timeline` 编排与路径动画，无需额外插件
+- 单引擎驱动所有实例，逐帧写回属性值
 
-使用方法：
+**用法**：
 
-```javascript
+```js
 import { animate, stagger } from "animejs";
-animate('.dot',
-  {
-    x:480,
-    opacity:[0,1],
-    delay:stagger(80),
-    loop:true
-  })
+
+animate(".dot", {
+  x: 480,
+  opacity: [0, 1],
+  delay: stagger(80),
+  loop: true,
+});
 ```
-示例：
+
+**示例**：
 
 <AnimateTest client:visible />
 
-#### SplitText
+### 2.3 SplitText
 
 [文档地址](https://gsap.com/docs/v3/Plugins/SplitText/)
 
-特点：GSAP官方插件
+**特点**：GSAP 官方插件，把文本拆成字符、词、行三级可独立动画的元素。
 
-适用于：文字遮罩，文字动画，文字滚动等
+**适用场景**：文字遮罩、逐字浮现、按行滚动等以文本为主体的动效。
 
-原理：
-- 将文本拆成 字/词/行 三层
-- 每个单位都是独立可动的元素
-- 拆分后交由GSAP时间轴驱动
+**原理**：
 
-使用方法：
-```javascript
-const split = SplitText.create('.title',{
-  type: "chars,lines",
-});
+- 按 `type` 把文本拆成 char、word、line 三层，每层是独立的内联元素
+- 拆分结果交由 GSAP 时间轴驱动，可对任意层级单独做 stagger
+- 默认为容器补 `aria-label` 保留原始文本，避免屏幕阅读器逐字朗读
 
-gsap.from(split.chars,{
-  y:40,
-  opacity:0,
-  stagger:0.05,
-})
+**用法**：
+
+```js
+import { gsap } from "gsap";
+import { SplitText } from "gsap/SplitText";
+
+gsap.registerPlugin(SplitText);
+
+const split = SplitText.create(".title", { type: "chars,lines" });
+gsap.from(split.chars, { y: 40, opacity: 0, stagger: 0.05 });
 ```
 
-示例：
+**示例**：
+
 <GSAPSplitTextTest client:visible />
 
-### 渲染动画库
+## 三、渲染动画库
 
-使用canvas绘制动画，实现更复杂的动画效果。
-内容没有DOM元素，完全基于canvas绘制。
-对于性能要求更高。
+渲染库接管绘制，画面中没有可被 CSS 规则命中的 DOM 节点，所有内容由 canvas 逐帧重绘。性能上限更高，代价是失去 DOM 的可访问性、文本选择与 SEO 能力。
 
-#### Pixi.js
+### 3.1 Pixi.js
 
 [文档地址](https://pixijs.com/)
 
-特点：基于WebGL/WebGPU的2D游戏引擎
+**特点**：基于 WebGL/WebGPU 的 2D 渲染引擎，自动批处理绘制指令，v8 起渲染器可在 WebGL 与 WebGPU 之间切换。
 
-适用于：网页游戏，大屏背景，互动广告
+**适用场景**：网页游戏、大屏可视化背景、互动广告、大规模粒子与精灵动画。
 
-原理：
+**原理**：
 
-- script批量交给GPU一次合成
-- CPU只负责逻辑，不负责绘制
-- 上万粒子效果也可以满帧率运行
+- 同材质精灵合批后一次提交 GPU，CPU 只更新变换与颜色
+- 渲染循环由 `ticker` 驱动，与 GSAP 时间轴可共享同一时钟
+- 万级精灵在同批内仍能维持满帧率
 
-使用方法：
+**用法**：
 
-```javascript
-import * as PIXI from 'pixi.js';
-const app = new PIXI.Application();
-const sp = PIXI.Sprite.from('image.png');
-app.ticker.add(()=>sp.rotation+=0.01);
+```js
+import { Application, Assets, Sprite } from "pixi.js";
+
+const app = new Application();
+// v8 起必须等待 init 完成，canvas 才会创建
+await app.init({ background: "#0a0f1f", resizeTo: window });
+document.body.appendChild(app.canvas);
+
+const sprite = new Sprite(await Assets.load("/dot.png"));
+app.stage.addChild(sprite);
+
+app.ticker.add(() => {
+  sprite.rotation += 0.01;
+});
 ```
 
-示例：
+**示例**：
 
 <PixiTest client:visible />
 
-#### Three.js
+### 3.2 Three.js
 
 [文档地址](https://threejs.org/)
 
-特点：基于WebGL/WebGPU的3D引擎，重量级，功能完善
+**特点**：基于 WebGL/WebGPU 的 3D 引擎，功能完整、生态成熟，体积与学习成本都高于 2D 方案。
 
-适用于：网页游戏，三维产品展示，数据可视化
+**适用场景**：三维产品展示、数据可视化、网页游戏、需要真实光照与材质的场景。
 
-原理：
+**原理**：
 
-- 将WebGL/WebGPU底层封装为 场景/相机/渲染器 等组件
-- 几何体，材质，着色器
-- 使用js创建3D场景
+- 把 WebGL 底层封装为场景、相机、渲染器三件套
+- 几何体描述顶点，材质与着色器决定片元着色
+- 每帧更新场景图后整体重新渲染
 
-使用方法：
-```javascript
-import * as THREE from 'three';
-// 场景
+**用法**：
+
+```js
+import * as THREE from "three";
+
 const scene = new THREE.Scene();
-// 相机
-const camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 1000);
-// 几何体
-const mesh = new THREE.Mesh(geometry, material);
-// 将几何体添加到场景
+const camera = new THREE.PerspectiveCamera(
+  75,
+  innerWidth / innerHeight,
+  0.1,
+  1000
+);
+camera.position.z = 4;
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+
+const mesh = new THREE.Mesh(
+  new THREE.IcosahedronGeometry(1.2, 1),
+  new THREE.MeshBasicMaterial({ color: 0x38bdf8, wireframe: true })
+);
 scene.add(mesh);
-// 渲染场景
-renderer.render(scene, camera);
+
+// 每帧更新变换后重新渲染整帧
+renderer.setAnimationLoop(() => {
+  mesh.rotation.y += 0.01;
+  renderer.render(scene, camera);
+});
 ```
-示例：
+
+**示例**：
 
 <ThreeTest client:visible />
 
-#### Curtains.js
+### 3.3 Curtains.js
+
 [文档地址](https://github.com/martinlaxenaire/curtainsjs)
 
-特点：将图片贴图到平面，通过修改顶点着色器中的顶点位置，实现图片型变效果
+**特点**：把 DOM 图片映射为 WebGL 平面，通过顶点着色器位移顶点实现形变，不负责完整 3D 场景。
 
-适用于：图片切换，影像转场，风吹/拉扯效果
+**适用场景**：图片切换与转场、风吹与拉扯效果、滚动位移扭曲。
 
-原理：
+**原理**：
 
-- 通过细分平面，实现图片型变效果
-- 只管理顶点位置，不负责整个场景
+- 平面按 `widthSegments`／`heightSegments` 细分，顶点越密形变越平滑
+- 顶点位置在着色器内计算，JS 侧只更新 uniform
+- 图片仍以 DOM 元素形式存在，负责布局与可访问性
 
-使用方法：
-```javascript
-import * as Plane from 'curtains.js';
-const plane = new Plane(curtains,el,{
+**用法**：
+
+```js
+import { Curtains, Plane } from "curtainsjs";
+
+const curtains = new Curtains({ container: "canvas" });
+
+const plane = new Plane(curtains, document.querySelector(".plane"), {
   vertexShader,
   fragmentShader,
   widthSegments: 10,
   heightSegments: 10,
 });
-plane.onRender(()=>uTime.value += 1);
+
+// 只更新 uniform，顶点位移交给着色器
+plane.onRender(() => {
+  uniforms.uTime.value += 1 / 60;
+});
 ```
 
-示例：
+**示例**：
+
 后补
 
-### 形状动画库
+## 四、形状动画库
 
-用于描述结构，关系，数据的动画库
+形状类库的输出是结构化图形：图表、手绘框图、描边路径、滤镜管线。它们描述的是关系与数据，而不是位移与缩放。
 
-#### Apache ECharts
+### 4.1 Apache ECharts
+
 [文档地址](https://echarts.apache.org/)
 
-特点：基于WebGL/WebGPU的2D/3D图表库，常用图表库，数据驱动
+**特点**：声明式配置的图表库，内置坐标系与刻度计算，渲染层为 zRender，支持 Canvas 与 SVG 双渲染器。
 
-适用于：数据可视化，图表展示，数据展示
+**适用场景**：数据看板、报表、指标趋势、需要大数据量交互的可视化页面。
 
-原理：
+**原理**：
 
-- 数据+配置，自动计算坐标刻度
-- zRender引擎，canvas/SVG双通道
-- 千万级数据点，支持渐进渲染
+- 数据 + option 声明结构，坐标轴刻度、图例、提示框自动计算
+- zRender 负责图形绘制与事件分发，Canvas 与 SVG 两种输出通道
+- 大数据量场景提供 `large` 模式与渐进渲染，3D 图表需引入 echarts-gl 扩展
 
-使用方法：
-```javascript
-import * as echarts from 'echarts';
-const chart = echarts.init(el);
+**用法**：
+
+```js
+import * as echarts from "echarts";
+
+const chart = echarts.init(document.getElementById("chart"));
 chart.setOption({
-  xAxis: {
-    type: 'category',
-    data: ['A','B','C','D','E','F','G'],
-  },
-  series: [{
-    type: 'bar',
-    data: [1,2,3,4,5,6,7],
-  }],
+  xAxis: { type: "category", data: ["A", "B", "C", "D", "E", "F", "G"] },
+  yAxis: { type: "value" },
+  series: [{ type: "bar", data: [1, 2, 3, 4, 5, 6, 7] }],
 });
 ```
-示例：
+
+**示例**：
+
 后补
 
-#### Rough.js
+### 4.2 Rough.js
+
 [文档地址](https://roughjs.com/)
 
-特点：手绘风格的流程图库，支持自定义样式。支持canvas/SVG双通道渲染。
+**特点**：生成手绘风格图形，支持 Canvas 与 SVG 双输出，可调节抖动强度与笔画风格。
 
-适用于：架构图，流程图，笔记风格信息展示
+**适用场景**：架构图、流程图、笔记风格的信息展示、需要弱化机械感的技术插图。
 
-原理：
-- 每次绘制都会计算新的随机数，实现不同的手绘效果
-- 抖动 + 粗细变化
+**原理**：
 
-使用方法：
-```javascript
-const rc = rough.canvas(el);
-rc.rectangle(10,10,100,100);
-rc.circle(620,620,100,{
-  roughness: 0.5,
-});
+- 绘制时按随机种子扰动线段端点与曲率，模拟手绘的不规则
+- `roughness` 控制抖动强度，`seed` 固定后重绘结果可复现
+- 只生成图形路径，动画仍需外部驱动
+
+**用法**：
+
+```js
+import rough from "roughjs";
+
+const rc = rough.canvas(document.getElementById("canvas"));
+
+// seed 相同则每次重绘的抖动形态一致
+rc.rectangle(10, 10, 100, 60, { roughness: 1.2, seed: 42 });
+rc.circle(180, 40, 60, { roughness: 0.6, fill: "#38bdf8" });
 ```
-示例：
+
+**示例**：
+
 后补
 
-#### Vivus.js
+### 4.3 Vivus
+
 [文档地址](https://github.com/maxwellito/vivus)
 
-特点：基于SVG的2D动画库，支持自定义样式。纯SVG，不使用canvas。
+**特点**：纯 SVG 的路径描边动画库，不依赖 canvas，输出矢量图形。
 
-适用于：线条画，手写签名，流程图逐步显现
+**适用场景**：线条插画、手写签名、流程图逐步显现、Logo 描边开场。
 
-原理：
-- 先计算总路径长度getTotalLength()
-- 根据偏移量显示路径部分
-- 支持自定义样式，如颜色，宽度，透明度等
-使用方法：
-```javascript
-import * as Vivus from 'vivus.js';
-const vivus = new Vivus(el, {
-  type:'oneByOne',
-  duration:1000,
-  start:'manual',
-},()=>console.log('完成')).play();
-```
-示例：
-后补
+**原理**：
 
-#### SVG Filter
+- 用 `getTotalLength()` 取每条路径总长
+- 通过 `stroke-dasharray` 与 `stroke-dashoffset` 逐段露出路径
+- 提供 `delayed`、`oneByOne`、`sync` 三种播放节奏
 
-特点：W3C标准，浏览器原生
+**用法**：
 
-适用于：图片模糊，故障风格，图片转场等
+```js
+import Vivus from "vivus";
 
-原理：
-- 噪声+模糊+位移 组成渲染管线
-- 浏览器原生
-- 没有标准，不太好用
-
-使用方法：
-``` HTML
-<body>
-  <svg width="420" height="200" xmlns="http://www.w3.org/2000/svg">
-      <defs>
-          <!-- filter 必须在 <svg> 命名空间内，不能直接放在 HTML 的 <head> 里 -->
-          <filter id="wc" x="-20%" y="-20%" width="140%" height="140%">
-              <!-- 给 turbulence 显式 result 命名，displacementMap 的 in2 才能引用到 -->
-              <feTurbulence
-                  type="fractalNoise"
-                  baseFrequency="0.012"
-                  numOctaves="3"
-                  seed="3"
-                  result="turbulence"
-              />
-              <!-- xChannelSelector/yChannelSelector 用 R/G 通道：
-                    turbulence 的 alpha 通道恒为 1，用默认的 A 只会整体平移，看不到扭曲纹理 -->
-              <feDisplacementMap
-                  in="SourceGraphic"
-                  in2="turbulence"
-                  scale="40"
-                  xChannelSelector="R"
-                  yChannelSelector="G"
-              />
-          </filter>
-      </defs>
-      <!-- 必须有元素显式引用 filter，滤镜才会作用上去 -->
-      <text
-          x="50%"
-          y="50%"
-          text-anchor="middle"
-          dominant-baseline="middle"
-          font-size="56"
-          font-weight="700"
-          fill="#2563eb"
-          filter="url(#wc)"
-      >
-          SVG Filter
-      </text>
-  </svg>
-</body>
-
-<style>
-  body {
-    margin: 0;
-    min-height: 100vh;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: #f5f5f5;
-    font-family: system-ui, sans-serif;
-  }
-</style>
+// duration 单位为帧，120 帧在 60Hz 下约 2 秒
+new Vivus("logo", { type: "oneByOne", duration: 120, start: "manual" }, () => {
+  console.log("播放完成");
+}).play();
 ```
 
-示例：
+**示例**：
+
 后补
 
-### 模拟效果动画库
+### 4.4 SVG Filter
 
-以物理模拟主的动画库
+**特点**：W3C 标准的声明式滤镜管线，浏览器原生实现，无需引入依赖。
 
-#### tsParticles
+**适用场景**：图片模糊、噪点与故障风格、位移扭曲转场、纹理化文字。
+
+**原理**：
+
+- 用 `feTurbulence` 生成噪声，`feDisplacementMap` 按通道位移像素
+- 滤镜必须在 `<svg>` 命名空间内声明，并由元素显式引用才会生效
+- 各浏览器性能表现差异较大，大面积滤镜需实测帧率
+
+**用法**：
+
+```html
+<svg width="420" height="200" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- 给 turbulence 命名，displacementMap 的 in2 才能引用 -->
+    <filter id="wc" x="-20%" y="-20%" width="140%" height="140%">
+      <feTurbulence
+        type="fractalNoise"
+        baseFrequency="0.012"
+        numOctaves="3"
+        seed="3"
+        result="turbulence"
+      />
+      <!-- 用 R/G 通道位移：turbulence 的 alpha 恒为 1，选 A 只会整体平移 -->
+      <feDisplacementMap
+        in="SourceGraphic"
+        in2="turbulence"
+        scale="40"
+        xChannelSelector="R"
+        yChannelSelector="G"
+      />
+    </filter>
+  </defs>
+  <!-- 元素必须显式引用 filter，滤镜才会作用上去 -->
+  <text
+    x="50%"
+    y="50%"
+    text-anchor="middle"
+    dominant-baseline="middle"
+    font-size="56"
+    font-weight="700"
+    fill="#2563eb"
+    filter="url(#wc)"
+  >
+    SVG Filter
+  </text>
+</svg>
+```
+
+**示例**：
+
+后补
+
+## 五、模拟效果动画库
+
+模拟类库在每帧对速度、加速度、碰撞做积分，动画结果由初始条件与物理规则推出来，而不是预先编排。
+
+### 5.1 tsParticles
+
 [文档地址](https://tsparticles.js.org/)
 
-特点：基于WebGL的2D/3D粒子库，支持自定义样式。
+**特点**：配置驱动的粒子系统，支持粒子间连线、交互响应与多套预设，渲染在 Canvas 上完成。
 
-适用于：网站背景，登陆页等
+**适用场景**：网站背景、登录页氛围、需要鼠标交互的粒子效果。
 
-原理：
-- 发射器+粒子池，逐帧更新
-- 速度，引力，粒子寿命，连线可叠加
-- 配置驱动
+**原理**：
 
-使用方法：
-```javascript
-import * as tsParticles from 'tsparticles.js';
-const particles =  tsParticles.load('tsp',{
-  pauseOnBlur: false,
-  particles: {
-    number:{value: 100},
-    move:{speed:1.2}
+- 发射器维护粒子池，逐帧更新位置、速度与寿命
+- 重力、阻力、连线、碰撞等行为以配置项叠加
+- 所有参数通过 JSON 配置描述，便于主题化与复用
+
+**用法**：
+
+```js
+import { tsParticles } from "@tsparticles/engine";
+import { loadSlim } from "@tsparticles/slim";
+
+// v3 起需先注册渲染器与形状，再加载配置
+await loadSlim(tsParticles);
+
+await tsParticles.load({
+  id: "tsp",
+  options: {
+    particles: {
+      number: { value: 100 },
+      move: { speed: 1.2 },
+      links: { enable: true },
+    },
   },
-})
+});
 ```
-示例：
+
+**示例**：
+
 后补
 
-#### Matter.js
+### 5.2 Matter.js
 
-特点：二维物理引擎，刚体，质量，弹性，碰撞响应
+[文档地址](https://brm.io/matter-js/)
 
-适用于：玩具式交互，物品堆叠，物理效果等
+**特点**：二维刚体物理引擎，提供质量、摩擦、弹性与碰撞响应，渲染层完全独立。
 
-原理：
-- 刚体/质量/摩擦/弹性
-- 每帧积分，碰撞自动响应
+**适用场景**：玩具式交互、物品堆叠与倾倒、拖拽碰撞、轻量物理小游戏。
 
-使用方法：
-```javascript
+**原理**：
+
+- 刚体携带质量、摩擦与弹性参数，静态刚体只参与碰撞不参与运动
+- `Engine.update` 按固定步长积分位置与角速度，并解算碰撞冲量
+- 步长需与刷新率对齐，避免不同设备上物理表现漂移
+
+**用法**：
+
+```js
+import Matter from "matter-js";
+
 const engine = Matter.Engine.create();
-Matter.Composite.add(engine.world, bodies);
-// 更新速度匹配浏览器的默认60fps
-Matter.Engine.update(engine,1000/60);
+const box = Matter.Bodies.rectangle(200, 0, 60, 60);
+const ground = Matter.Bodies.rectangle(200, 300, 400, 20, { isStatic: true });
+
+Matter.Composite.add(engine.world, [box, ground]);
+
+// 固定 60Hz 步进，与浏览器默认刷新率对齐；渲染由外部负责
+Matter.Engine.update(engine, 1000 / 60);
 ```
-示例：
+
+**示例**：
+
 后补
