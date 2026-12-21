@@ -26,12 +26,14 @@ const t = useTranslations(locale);
     <ul class="grid gap-6 sm:grid-cols-2">
       {
         seriesList.map(s => (
-          <li>
+          <li class="h-full">
             <a
               href={getRelativeLocaleUrl(locale, `series/${s.name}/`)}
-              class="block rounded-lg border border-dashed border-muted-foreground/30 bg-muted/30 p-4 text-current no-underline transition hover:border-accent hover:text-accent"
+              class="flex h-full flex-col rounded-lg border border-dashed border-muted-foreground/30 bg-muted/30 p-4 text-current no-underline transition hover:border-accent hover:text-accent"
             >
-              <div class="text-lg font-medium">{s.name}</div>
+              <div class="line-clamp-2 min-h-14 leading-7 text-lg font-medium">
+                {s.name}
+              </div>
               <div class="mt-1 text-sm text-muted-foreground">
                 {tplStr(t.pages.seriesCount, { count: s.count })}
               </div>

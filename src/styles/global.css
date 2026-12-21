@@ -47,19 +47,53 @@
   scroll-margin-block: 1rem;
 }
 
-/* ===== Mermaid 图表主题覆盖 ===== */
-/* 图表在浏览器端渲染：渲染前只展示源码，去掉代码块外观避免闪烁。 */
+/* ===== Mermaid 图表 ===== */
+/* 图表按视口懒渲染：渲染前展示占位块并隐藏源码，避免闪烁与大段源码闪现。 */
 .app-prose pre.mermaid {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 200px;
   padding: 0 !important;
   border: 0 !important;
-  background-color: transparent !important;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--muted) 45%, transparent) !important;
+  overflow: hidden;
+  color: transparent;
+  user-select: none;
+}
+
+/* 渲染完成后切回块级布局：按自然尺寸展示，宽图在容器内横向滚动 */
+.app-prose pre.mermaid.mermaid-rendered {
+  display: block;
+  min-height: 0;
+  padding: 12px 0 !important;
+  border-radius: 0;
+  background: transparent !important;
   overflow-x: auto;
-  text-align: center;
+  overflow-y: hidden;
+  color: inherit;
+  user-select: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* 渲染失败时展示原始源码，便于排查问题 */
+.app-prose pre.mermaid.mermaid-error {
+  display: block;
+  min-height: 0;
+  padding: 12px !important;
+  border-radius: 0;
+  background: transparent !important;
+  color: inherit;
+  user-select: auto;
+  white-space: pre;
+  overflow-x: auto;
 }
 
 .app-prose pre.mermaid svg {
   display: block;
-  max-width: 100%;
+  max-width: none;
   height: auto;
   margin-inline: auto;
 }
@@ -67,87 +101,147 @@
 /* Mermaid base 主题把颜色硬编码在 SVG 内部的 <style> 块里，
    以 id 选择器（#mermaid-0）作用于节点、连线、文字等元素；
    这里用 CSS 变量覆盖关键 token，让明暗主题能自动切换。 */
-.app-prose svg[id^="mermaid-"] {
+svg[id^="mermaid-"] {
   font-family: var(--font-app), system-ui, sans-serif !important;
   fill: var(--foreground) !important;
 }
 
 /* 箭头头部（marker 三角形，需要 fill） */
-.app-prose svg[id^="mermaid-"] .marker,
-.app-prose svg[id^="mermaid-"] .marker.cross,
-.app-prose svg[id^="mermaid-"] .arrowheadPath,
-.app-prose svg[id^="mermaid-"] .root .anchor path {
+svg[id^="mermaid-"] .marker,
+svg[id^="mermaid-"] .marker.cross,
+svg[id^="mermaid-"] .arrowheadPath,
+svg[id^="mermaid-"] .root .anchor path {
   fill: var(--foreground) !important;
   stroke: var(--foreground) !important;
 }
 
 /* 连线（仅描边路径，必须保持 fill: none，否则会崩成实心块） */
-.app-prose svg[id^="mermaid-"] .flowchart-link,
-.app-prose svg[id^="mermaid-"] .edgePaths .path {
+svg[id^="mermaid-"] .flowchart-link,
+svg[id^="mermaid-"] .edgePaths .path {
   fill: none !important;
   stroke: var(--foreground) !important;
 }
 
-/* 文字与标签 */
-.app-prose svg[id^="mermaid-"] .label,
-.app-prose svg[id^="mermaid-"] .label text,
-.app-prose svg[id^="mermaid-"] .label span,
-.app-prose svg[id^="mermaid-"] .cluster-label text,
-.app-prose svg[id^="mermaid-"] .cluster-label span,
-.app-prose svg[id^="mermaid-"] .flowchartTitleText {
+/* 文字与标签（覆盖 SVG text / tspan 及 flowchart、sequence、quadrant 等类型） */
+svg[id^="mermaid-"] p {
+  margin: 0;
+  /* 避免 typography 的 `.app-prose p { color: foreground }` 覆盖 classDef 标签色 */
+  color: inherit !important;
+}
+
+svg[id^="mermaid-"] text,
+svg[id^="mermaid-"] text tspan {
+  fill: var(--foreground) !important;
+}
+
+svg[id^="mermaid-"] .label,
+svg[id^="mermaid-"] .label text,
+svg[id^="mermaid-"] .label span,
+svg[id^="mermaid-"] .nodeLabel,
+svg[id^="mermaid-"] .cluster-label text,
+svg[id^="mermaid-"] .cluster-label span,
+svg[id^="mermaid-"] .edgeLabel p,
+svg[id^="mermaid-"] .flowchartTitleText {
   fill: var(--foreground) !important;
   color: var(--foreground) !important;
 }
 
-/* Mermaid 把标签里的换行序列化成 `<br></br>`，浏览器把 `</br>` 也当作换行，
-   而节点高度仍按一行计算，导致后续文字被裁切；去掉紧邻的重复换行即可还原。 */
-.app-prose svg[id^="mermaid-"] br + br {
-  display: none;
-}
-
 /* 节点形状 */
-.app-prose svg[id^="mermaid-"] .node rect,
-.app-prose svg[id^="mermaid-"] .node circle,
-.app-prose svg[id^="mermaid-"] .node ellipse,
-.app-prose svg[id^="mermaid-"] .node polygon,
-.app-prose svg[id^="mermaid-"] .node path {
+svg[id^="mermaid-"] .node rect,
+svg[id^="mermaid-"] .node circle,
+svg[id^="mermaid-"] .node ellipse,
+svg[id^="mermaid-"] .node polygon,
+svg[id^="mermaid-"] .node path {
   fill: var(--muted) !important;
   stroke: var(--border) !important;
 }
 
 /* 连线标签背景 */
-.app-prose svg[id^="mermaid-"] .edgeLabel,
-.app-prose svg[id^="mermaid-"] .edgeLabel p,
-.app-prose svg[id^="mermaid-"] .edgeLabel rect {
+svg[id^="mermaid-"] .edgeLabel,
+svg[id^="mermaid-"] .edgeLabel p,
+svg[id^="mermaid-"] .edgeLabel rect {
   background-color: var(--background) !important;
   fill: var(--background) !important;
 }
 
 /* 子图（cluster）容器 */
-.app-prose svg[id^="mermaid-"] .cluster rect {
+svg[id^="mermaid-"] .cluster rect {
   fill: transparent !important;
   stroke: var(--border) !important;
 }
 
 /* SVG 页面背景（Mermaid 有时会加一层淡底） */
-.app-prose svg[id^="mermaid-"] .background rect,
-.app-prose svg[id^="mermaid-"] rect.background {
+svg[id^="mermaid-"] .background rect,
+svg[id^="mermaid-"] rect.background {
   fill: transparent !important;
 }
 
 /* 图片 / 图标形状，继承节点的配色 */
-.app-prose svg[id^="mermaid-"] .icon-shape,
-.app-prose svg[id^="mermaid-"] .image-shape,
-.app-prose svg[id^="mermaid-"] .icon-shape p,
-.app-prose svg[id^="mermaid-"] .image-shape p,
-.app-prose svg[id^="mermaid-"] .icon-shape .label rect,
-.app-prose svg[id^="mermaid-"] .image-shape .label rect {
+svg[id^="mermaid-"] .icon-shape,
+svg[id^="mermaid-"] .image-shape,
+svg[id^="mermaid-"] .icon-shape p,
+svg[id^="mermaid-"] .image-shape p,
+svg[id^="mermaid-"] .icon-shape .label rect,
+svg[id^="mermaid-"] .image-shape .label rect {
   background-color: var(--muted) !important;
   fill: var(--muted) !important;
 }
 
+/* sequenceDiagram：参与者、消息线与便签 */
+svg[id^="mermaid-"] rect.actor,
+svg[id^="mermaid-"] .actor-man circle {
+  fill: var(--muted) !important;
+  stroke: var(--border) !important;
+}
+
+svg[id^="mermaid-"] text.actor {
+  fill: var(--foreground) !important;
+}
+
+svg[id^="mermaid-"] .actor-line,
+svg[id^="mermaid-"] .messageLine0,
+svg[id^="mermaid-"] .messageLine1,
+svg[id^="mermaid-"] .loopLine {
+  stroke: var(--muted-foreground) !important;
+}
+
+svg[id^="mermaid-"] .loopLine {
+  fill: none !important;
+}
+
+svg[id^="mermaid-"] .labelBox,
+svg[id^="mermaid-"] .note {
+  fill: var(--muted) !important;
+  stroke: var(--border) !important;
+}
+
+svg[id^="mermaid-"] [id$="-arrowhead"] path,
+svg[id^="mermaid-"] [id$="-crosshead"] path {
+  fill: var(--muted-foreground) !important;
+  stroke: var(--muted-foreground) !important;
+}
+
+/* quadrantChart：象限底色、边框与数据点 */
+svg[id^="mermaid-"] .quadrant rect {
+  fill: color-mix(in srgb, var(--muted) 55%, transparent) !important;
+}
+
+svg[id^="mermaid-"] .border line {
+  stroke: var(--border) !important;
+}
+
+svg[id^="mermaid-"] .data-point circle {
+  fill: var(--accent) !important;
+  stroke: var(--accent) !important;
+}
+
+/* mindmap：连线颜色收敛为主题前景色，避免彩虹色破坏整体观感 */
+svg[id^="mermaid-"].mindmapDiagram .edge {
+  stroke: var(--muted-foreground) !important;
+}
+
 /* 图表整体：可点击放大，光标提示 */
-.app-prose svg[id^="mermaid-"] {
+svg[id^="mermaid-"] {
   cursor: zoom-in;
 }
 
@@ -155,15 +249,18 @@
 .mermaid-zoom-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.85);
+  z-index: 9999;
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 9999;
-  padding: 24px;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.85);
   opacity: 0;
-  transition: opacity 280ms ease-out;
+  transition: opacity 240ms ease-out;
   cursor: zoom-out;
+  overflow: hidden;
+  touch-action: none;
+  overscroll-behavior: contain;
 }
 
 .mermaid-zoom-overlay--show {
@@ -171,23 +268,21 @@
 }
 
 .mermaid-zoom-svg {
-  /* 初始略小 + 透明，show 时过渡到充满视口 */
-  max-width: 60vw;
-  max-height: 60vh;
-  transform: scale(0.85);
-  opacity: 0;
-  transition:
-    max-width 320ms cubic-bezier(0.2, 0.8, 0.2, 1),
-    max-height 320ms cubic-bezier(0.2, 0.8, 0.2, 1),
-    transform 320ms cubic-bezier(0.2, 0.8, 0.2, 1),
-    opacity 280ms ease-out;
+  max-width: 94vw;
+  max-height: 90vh;
+  width: auto;
+  height: auto;
+  padding: 8px;
+  box-sizing: border-box;
   background: var(--background);
-  border-radius: 6px;
+  border-radius: 8px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  transform-origin: center center;
+  will-change: transform;
 }
 
-.mermaid-zoom-overlay--show .mermaid-zoom-svg {
-  max-width: 92vw;
-  max-height: 92vh;
-  transform: scale(1);
-  opacity: 1;
+.mermaid-zoom-svg:active {
+  cursor: grabbing;
 }
